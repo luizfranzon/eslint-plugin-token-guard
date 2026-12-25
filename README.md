@@ -13,7 +13,7 @@ Rejects hardcoded colours, sizes, fonts and inline styles, and tells the agent h
 ![Works with Astro and React](https://img.shields.io/badge/works%20with-Astro%20%C2%B7%20React-3b4cca)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-green)
 
-[Quick start](#quick-start) · [Setup](#setup-by-project) · [Presets](#presets) · [Configuration](#configuration) · [Agents](#using-it-with-coding-agents) · [Troubleshooting](#troubleshooting)
+[Quick start](#quick-start) · [Setup](#setup-by-project) · [Presets](#presets) · [Configuration](#configuration) · [Agents](#using-it-with-coding-agents) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
 
 </div>
 
@@ -268,6 +268,26 @@ Agents fix what a check reports, so make the check part of their loop:
 - Named colours in plain strings (`'red'`) pass; they are caught in colour attributes.
 - SVG files are not read.
 - It does not check that a `var(--token)` you use exists.
+
+## Contributing
+
+Contributions are welcome. You need Node 22 or later.
+
+```sh
+git clone https://github.com/luizfranzon/eslint-plugin-token-guard.git
+cd eslint-plugin-token-guard
+npm install
+```
+
+Before committing, run:
+
+```sh
+npm run validate
+```
+
+It formats the code, then runs the linter, type check, Knip and the tests. Commit whatever the formatter changed, then open a pull request. CI runs `npm run check`, the same list without rewriting files.
+
+Please add a test for every change in behaviour: rule cases go in `test/rules.test.ts` or `test/options.test.ts`, and helper tests in `test/unit/`.
 
 ## Licence
 
