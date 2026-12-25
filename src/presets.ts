@@ -6,6 +6,8 @@ interface PresetDefinition {
   literal?: LiteralValueOptions;
   inline?: InlineStyleOptions;
   files?: string[];
+  /** Rules of the preset; every rule when left out. */
+  only?: RuleId[];
 }
 
 const categories = Object.values(Category);
@@ -20,6 +22,8 @@ const DEFINITIONS: Record<Preset, PresetDefinition> = {
     literal: { ignoreAttributes: ['client:media'] },
     files: ['**/*.{astro,js,jsx,ts,tsx}'],
   },
+  // the project adds `@eslint/css` and `language: 'css/css'`, so this package does not depend on it
+  [Preset.Css]: { files: ['**/*.css'], only: [RuleId.NoLiteralCss] },
 };
 
 function toEntry(options: object | undefined): Linter.RuleEntry {
@@ -27,14 +31,19 @@ function toEntry(options: object | undefined): Linter.RuleEntry {
 }
 
 function buildPreset(plugin: ESLint.Plugin, preset: Preset): Linter.Config[] {
-  const { literal, inline, files } = DEFINITIONS[preset];
+  const { literal, inline, files, only = Object.values(RuleId) } = DEFINITIONS[preset];
+  const entries: Record<RuleId, Linter.RuleEntry> = {
+    [RuleId.NoLiteralValues]: toEntry(literal),
+    [RuleId.NoInlineStyle]: toEntry(inline),
+    [RuleId.NoLiteralCss]: toEntry(literal),
+    // advice, not a violation: there are legitimate reasons to break a line twice
+    [RuleId.NoRepeatedBr]: Severity.Warn,
+  };
+  const rules = only.map((id) => [id, entries[id]] as const);
   const config: Linter.Config = {
     name: `${PluginInfo.Namespace}/${preset}`,
     plugins: { [PluginInfo.Namespace]: plugin },
-    rules: {
-      [RuleId.NoLiteralValues]: toEntry(literal),
-      [RuleId.NoInlineStyle]: toEntry(inline),
-    },
+    rules: Object.fromEntries(rules),
   };
   if (files) config.files = files;
   return [config];

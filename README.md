@@ -59,12 +59,14 @@ its job (...). Tokens with this value: var(--color-on-primary), var(--color-surf
                                                         token-guard/no-literal-values
 ```
 
-There are two rules:
+There are four rules:
 
 | Rule | Rejects |
 | --- | --- |
 | [`token-guard/no-literal-values`](docs/rules/no-literal-values.md) | Hex and functional colours, sizes such as `12px`, literal font settings, colour attributes such as `fill="red"` |
-| [`token-guard/no-inline-style`](docs/rules/no-inline-style.md) | `style` attributes, writes to `el.style`, `setAttribute('style', …)` |
+| [`token-guard/no-inline-style`](docs/rules/no-inline-style.md) | `style` attributes, writes to `el.style`, `setAttribute('style', …)`, CSS inside strings |
+| [`token-guard/no-literal-css`](docs/rules/no-literal-css.md) | Literal values in Astro `<style>` blocks and `.css` files |
+| [`token-guard/no-repeated-br`](docs/rules/no-repeated-br.md) | Warns about repeated `<br>` used as spacing |
 
 ## Quick start
 
@@ -168,6 +170,7 @@ It checks the template, the frontmatter and client `<script>` blocks.
 | `strict` | yes | yes | |
 | `react` | yes | no | `style` may set CSS variables |
 | `astro` | yes | no | Covers `.astro` and script files; accepts `client:media` |
+| `css` | yes | no | Only `no-literal-css`, for `.css` files ([setup](docs/rules/no-literal-css.md#setup)) |
 
 To be strict in an Astro or React project, list `strict` after the other preset. When both presets give options to the same rule, the later one wins: `strict` after `astro` drops the `client:media` exception, so add it back through `ignoreAttributes` if you use it.
 
@@ -219,29 +222,24 @@ Start with `warn`, fix file by file, then switch to `error`:
 
 ## CSS files
 
-This plugin does not read `.css` files or `<style>` blocks. Cover them with [Stylelint](https://stylelint.io):
+Astro `<style>` blocks are checked out of the box. For `.css` files, add ESLint's CSS language:
 
 ```sh
-npm install --save-dev stylelint
+npm install --save-dev @eslint/css
 ```
 
 ```js
-// stylelint.config.mjs
-export default {
-  rules: {
-    'color-no-hex': true,
-    'color-named': 'never',
-    'unit-disallowed-list': ['px', 'rem', 'em', 'pt'],
-  },
-  overrides: [{ files: ['src/styles/tokens.css'], rules: { 'color-no-hex': null, 'unit-disallowed-list': null } }],
-};
+// eslint.config.mjs
+import css from '@eslint/css';
+import tokenGuard from 'eslint-plugin-token-guard';
+
+export default [
+  { files: ['**/*.css'], plugins: { css }, language: 'css/css' },
+  ...tokenGuard.configs.css,
+];
 ```
 
-```sh
-npx stylelint "src/**/*.css"
-```
-
-For `<style>` blocks in `.astro` or HTML files, add `postcss-html` as the custom syntax.
+SCSS and Less still need another tool, such as [Stylelint](https://stylelint.io).
 
 ## Using it with coding agents
 
@@ -263,8 +261,8 @@ Agents fix what a check reports, so make the check part of their loop:
 
 ## Limits
 
-- CSS files and `<style>` blocks need Stylelint.
-- Vue and Svelte templates are not checked.
+- SCSS and Less are not checked.
+- Vue and Svelte templates and styles are not checked.
 - A named colour is caught when the name holding it talks about colour (`brandColor = 'tomato'`, `color: 'red'`); `const x = 'tomato'` passes.
 - Values are worked out only from what the source states: literals, `const` bindings and simple string operations. Imports and runtime data are not followed.
 - SVG files are not read.

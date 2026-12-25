@@ -20,6 +20,14 @@ export function decodeBase64(value: string): string | undefined {
   }
 }
 
+export function decodeUri(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function escapeRegExp(text: string): string {
   return text.replace(REGEXP_SYMBOLS, '\\$&');
 }

@@ -1,0 +1,57 @@
+# token-guard/no-literal-css
+
+Rejects literal design values in the `<style>` blocks of Astro files and in `.css` files.
+
+```css
+/* fails */
+.card { color: tomato; margin: 13px; font-size: 87%; }
+
+/* passes */
+.card { color: var(--color-text); margin: var(--space-3) 0; width: 100%; }
+```
+
+## Setup
+
+`<style>` in `.astro` files works with the `recommended`, `strict` and `astro` presets. For `.css` files, add ESLint's CSS language:
+
+```sh
+npm install --save-dev @eslint/css
+```
+
+```js
+import css from '@eslint/css';
+import tokenGuard from 'eslint-plugin-token-guard';
+
+export default [
+  { files: ['**/*.css'], plugins: { css }, language: 'css/css' },
+  ...tokenGuard.configs.css,
+];
+```
+
+Run ESLint on the files too, for example `eslint src`.
+
+## What it checks
+
+On by default:
+
+| Category | Reports |
+| --- | --- |
+| `color` | Hex, colour functions, named and system colours, colours inside data URLs, text in the colour of its own background |
+| `size` | Numbers with `px`, `rem`, `em` or `pt` (see `units`) |
+| `font` | Literal font family, size and weight, the `font` shorthand, remote `@import` |
+| `tokenRole` | A token used against its name, such as a `--text-*` token as padding |
+
+Off by default, on in the `strict` preset:
+
+| Category | Reports |
+| --- | --- |
+| `shadow`, `zIndex`, `duration` | Literal shadows, stacking numbers and timings |
+| `breakpoint` | Sizes in `@media` and `@container` queries |
+| `tokenMath` | Tokens scaled by a fraction, fractional viewport units, `fr` above 12 |
+| `effects` | `hue-rotate`, `saturate`, `brightness`, `sepia`, partial `opacity`, `scale` and `zoom` |
+
+Options are the same as for [no-literal-values](no-literal-values.md): `check`, `units`, `allowValues` and `messages`.
+
+## Not covered
+
+SCSS, Sass and Less are skipped when they are not valid CSS. `<style>` in Vue and Svelte files is not read. `@font-face` blocks and `forced-colors` system colours are accepted.

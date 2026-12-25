@@ -7,15 +7,20 @@ export enum PluginInfo {
 export enum RuleName {
   NoLiteralValues = 'no-literal-values',
   NoInlineStyle = 'no-inline-style',
+  NoLiteralCss = 'no-literal-css',
+  NoRepeatedBr = 'no-repeated-br',
 }
 
 export enum RuleId {
   NoLiteralValues = 'token-guard/no-literal-values',
   NoInlineStyle = 'token-guard/no-inline-style',
+  NoLiteralCss = 'token-guard/no-literal-css',
+  NoRepeatedBr = 'token-guard/no-repeated-br',
 }
 
 export enum Severity {
   Error = 'error',
+  Warn = 'warn',
 }
 
 export enum MessageId {
@@ -29,26 +34,40 @@ export enum MessageId {
   ZIndex = 'zIndex',
   Duration = 'duration',
   Breakpoint = 'breakpoint',
+  RemoteImport = 'remoteImport',
+  SameColor = 'sameColor',
+  TokenRole = 'tokenRole',
+  TokenMath = 'tokenMath',
+  MagicNumber = 'magicNumber',
+  Derived = 'derived',
+  Scale = 'scale',
+  RepeatedBr = 'repeatedBr',
 }
 
 export enum NodeType {
   ArrayExpression = 'ArrayExpression',
+  AstroHTMLComment = 'AstroHTMLComment',
+  AstroRawText = 'AstroRawText',
   AssignmentExpression = 'AssignmentExpression',
   BinaryExpression = 'BinaryExpression',
   CallExpression = 'CallExpression',
   ConditionalExpression = 'ConditionalExpression',
   Identifier = 'Identifier',
   JSXAttribute = 'JSXAttribute',
+  JSXElement = 'JSXElement',
+  JSXEmptyExpression = 'JSXEmptyExpression',
   JSXExpressionContainer = 'JSXExpressionContainer',
   JSXIdentifier = 'JSXIdentifier',
   JSXNamespacedName = 'JSXNamespacedName',
   JSXSpreadAttribute = 'JSXSpreadAttribute',
+  JSXText = 'JSXText',
   Literal = 'Literal',
   LogicalExpression = 'LogicalExpression',
   MemberExpression = 'MemberExpression',
   ObjectExpression = 'ObjectExpression',
   ObjectPattern = 'ObjectPattern',
   Property = 'Property',
+  StyleSheet = 'StyleSheet',
   TemplateElement = 'TemplateElement',
   TemplateLiteral = 'TemplateLiteral',
   TSAsExpression = 'TSAsExpression',
@@ -157,6 +176,9 @@ export enum Category {
   ZIndex = 'zIndex',
   Duration = 'duration',
   Breakpoint = 'breakpoint',
+  TokenMath = 'tokenMath',
+  Effects = 'effects',
+  TokenRole = 'tokenRole',
 }
 
 export enum ShadowName {
@@ -182,9 +204,34 @@ export enum DurationName {
   AnimationDelayCamel = 'animationDelay',
 }
 
+export enum ElementName {
+  Br = 'br',
+}
+
+export enum CssProperty {
+  Color = 'color',
+  Background = 'background',
+  BackgroundColor = 'background-color',
+  Filter = 'filter',
+  BackdropFilter = 'backdrop-filter',
+  Opacity = 'opacity',
+  Transform = 'transform',
+  Scale = 'scale',
+  Zoom = 'zoom',
+}
+
+export enum AtRuleName {
+  Media = 'media',
+  Container = 'container',
+  Import = 'import',
+  FontFace = 'font-face',
+  Keyframes = 'keyframes',
+}
+
 export enum Preset {
   Recommended = 'recommended',
   Strict = 'strict',
   React = 'react',
   Astro = 'astro',
+  Css = 'css',
 }

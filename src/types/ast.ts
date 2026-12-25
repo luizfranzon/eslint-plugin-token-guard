@@ -26,5 +26,8 @@ export interface AstNode {
   properties?: AstNode[];
   elements?: Array<AstNode | null>;
   id?: AstNode;
+  children?: AstNode[];
+  range?: [number, number];
+  openingElement?: AstNode;
   init?: AstNode;
 }

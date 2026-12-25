@@ -47,8 +47,13 @@ describe('Astro files', () => {
     expect(message).toContain('src/styles/tokens.css');
   });
 
-  it('leaves page text, anchors and <style> blocks alone', async () => {
-    const code = '<a href="#add">10px of #fff</a>\n<style>\n  a { color: #fff; }\n</style>';
+  it('leaves page text and anchors alone', async () => {
+    const code = '<a href="#add">10px of #fff</a>';
     expect(await reportedRules(code)).toEqual([]);
+  });
+
+  it('checks <style> blocks with the CSS rule', async () => {
+    const code = '<style>\n  a { color: #fff; }\n</style>';
+    expect(await reportedRules(code)).toEqual(['token-guard/no-literal-css']);
   });
 });

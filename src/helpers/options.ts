@@ -16,7 +16,7 @@ function buildSizePattern(units: string[]): RegExp | undefined {
   if (units.length === 0) return undefined;
   const escaped = units.map(escapeRegExp);
   const alternatives = escaped.join('|');
-  return new RegExp(`(?<![\\w.-])-?\\d*\\.?\\d+(?:${alternatives})(?![\\w-])`, 'i');
+  return new RegExp(`(?<![\\w.-])-?\\d*\\.?\\d+(?:e[+-]?\\d+)?(?:${alternatives})(?![\\w-])`, 'i');
 }
 
 export function resolveOptions(options: LiteralValueOptions = {}): ResolvedOptions {

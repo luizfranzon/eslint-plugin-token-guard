@@ -8,6 +8,9 @@ export const DEFAULT_CATEGORIES: Record<Category, boolean> = {
   [Category.ZIndex]: false,
   [Category.Duration]: false,
   [Category.Breakpoint]: false,
+  [Category.TokenMath]: false,
+  [Category.Effects]: false,
+  [Category.TokenRole]: true,
 };
 
 export const DEFAULT_UNITS = ['px', 'rem', 'em', 'pt'];

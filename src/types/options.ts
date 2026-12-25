@@ -22,6 +22,10 @@ export interface InlineStyleOptions {
   messages?: CustomMessages;
 }
 
+export interface AdviceOptions {
+  messages?: CustomMessages;
+}
+
 export interface PluginSettings {
   /** Skipped by the rules, quoted in messages and read to suggest tokens. */
   tokensFiles?: string[];
