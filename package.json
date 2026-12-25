@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-token-guard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ESLint plugin that keeps AI coding agents on your design system: rejects hardcoded colors, sizes, fonts and inline styles, and tells the agent how to fix them with design tokens.",
   "keywords": [
     "ai-agents",
