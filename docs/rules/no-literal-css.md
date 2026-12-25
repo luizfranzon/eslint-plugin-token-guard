@@ -12,23 +12,15 @@ Rejects literal design values in the `<style>` blocks of Astro files and in `.cs
 
 ## Setup
 
-`<style>` in `.astro` files works with the `recommended`, `strict` and `astro` presets. For `.css` files, add ESLint's CSS language:
-
-```sh
-npm install --save-dev @eslint/css
-```
+`<style>` in `.astro` files works with the `recommended`, `strict` and `astro` presets. For `.css` files, add the `css` preset:
 
 ```js
-import css from '@eslint/css';
 import tokenGuard from 'eslint-plugin-token-guard';
 
-export default [
-  { files: ['**/*.css'], plugins: { css }, language: 'css/css' },
-  ...tokenGuard.configs.css,
-];
+export default [...tokenGuard.configs.recommended, ...tokenGuard.configs.css];
 ```
 
-Run ESLint on the files too, for example `eslint src`.
+The preset brings its own small parser, so no other package is needed, and `/* eslint-disable */` comments work. With [`@eslint/css`](https://github.com/eslint/css), turn the rule on in your own `language: 'css/css'` block instead of using the preset.
 
 ## What it checks
 

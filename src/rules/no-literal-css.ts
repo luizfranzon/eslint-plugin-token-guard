@@ -43,10 +43,15 @@ function checkStyleElement(state: CheckState, text: AstNode): void {
   checkCss(state, css, start);
 }
 
-/** A whole `.css` file, parsed by ESLint's CSS language. */
+/** A whole `.css` file, opened by this plugin's parser or by ESLint's CSS language. */
 function checkStylesheet(state: CheckState): void {
   const css = state.context.sourceCode.text;
   checkCss(state, css, 0);
+}
+
+/** `Program` is also the root of every script, so only the CSS parser's one counts. */
+function checkProgram(state: CheckState): void {
+  if (state.context.sourceCode.parserServices?.isCss) checkStylesheet(state);
 }
 
 function createListeners(context: Rule.RuleContext): Rule.RuleListener {
@@ -55,10 +60,12 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
   const state = createState(context);
   const onStyleText = checkStyleElement.bind(null, state);
   const onStylesheet = checkStylesheet.bind(null, state);
+  const onProgram = checkProgram.bind(null, state);
 
   const listeners = {
     [NodeType.AstroRawText]: onStyleText,
     [NodeType.StyleSheet]: onStylesheet,
+    [NodeType.Program]: onProgram,
   };
   return listeners as Rule.RuleListener;
 }

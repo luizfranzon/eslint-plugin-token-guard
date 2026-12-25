@@ -38,6 +38,10 @@ export const NAMED_PAINT = /(?:fill|stroke|stop-color|color)\s*[=:]\s*["']?([a-z
 
 export const REMOTE_IMPORT = /^(?:url\()?\s*["']?(?:https?:)?\/\/[^"')\s]+/i;
 
+/** A comment, or something that may hold `/*` without starting one. */
+export const CSS_COMMENT_OR_OPAQUE =
+  /\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'|url\(\s*[^\s"')][^)]*\)/gi;
+
 /** A token scaled by a fraction lands between the steps of the scale. */
 export const FRACTIONAL_FACTOR = /var\([^()]*\)\s*[*/]\s*-?\d*\.\d+|-?\d*\.\d+\s*\*\s*var\([^()]*\)/i;
 

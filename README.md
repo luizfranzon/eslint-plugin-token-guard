@@ -305,21 +305,26 @@ Start with `warn`, fix file by file, then switch to `error`:
 
 ## CSS files
 
-Astro `<style>` blocks are checked out of the box. For `.css` files, add ESLint's CSS language:
-
-```sh
-npm install --save-dev @eslint/css
-```
+Astro `<style>` blocks are checked out of the box. For `.css` files, add the `css` preset. There is nothing else to install:
 
 ```js
 // eslint.config.mjs
-import css from '@eslint/css';
 import tokenGuard from 'eslint-plugin-token-guard';
 
-export default [
-  { files: ['**/*.css'], plugins: { css }, language: 'css/css' },
-  ...tokenGuard.configs.css,
-];
+export default [...tokenGuard.configs.recommended, ...tokenGuard.configs.css];
+```
+
+Then run ESLint on them too, for example `eslint src`. `eslint-disable` comments work as in any other file, and CSS that cannot be parsed fails the run.
+
+If you already use [`@eslint/css`](https://github.com/eslint/css) for general CSS rules, leave the preset out and turn the rule on in your own block:
+
+```js
+{
+  files: ['**/*.css'],
+  plugins: { css, 'token-guard': tokenGuard },
+  language: 'css/css',
+  rules: { 'token-guard/no-literal-css': 'error' },
+}
 ```
 
 SCSS and Less still need another tool, such as [Stylelint](https://stylelint.io).
@@ -346,7 +351,8 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 | `Parsing error` on a `.ts` file | `@typescript-eslint/parser` is not configured |
 | Token files are reported | `tokensFiles` is missing, or the path is not relative to where ESLint runs |
 | No token suggestion | The value differs from the token (`16px` and `1rem` are not converted), or the file does not use `--name: value` |
-| `.css` files are not checked | `@eslint/css` is not configured; see [CSS files](#css-files) |
+| `.css` files are not checked | The `css` preset is missing; see [CSS files](#css-files) |
+| `Key "languageOptions": Unexpected key "parser"` | The `css` preset and `@eslint/css` cover the same files; keep one, see [CSS files](#css-files) |
 | Data such as `{ color: 'red' }` is reported | A named colour under a colour name counts; add it to `allowValues` |
 | An option works in scripts but not in CSS | `no-literal-css` has its own options |
 

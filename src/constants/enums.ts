@@ -48,6 +48,7 @@ export enum NodeType {
   ArrayExpression = 'ArrayExpression',
   AstroHTMLComment = 'AstroHTMLComment',
   AstroRawText = 'AstroRawText',
+  Block = 'Block',
   AssignmentExpression = 'AssignmentExpression',
   BinaryExpression = 'BinaryExpression',
   CallExpression = 'CallExpression',
@@ -66,6 +67,7 @@ export enum NodeType {
   MemberExpression = 'MemberExpression',
   ObjectExpression = 'ObjectExpression',
   ObjectPattern = 'ObjectPattern',
+  Program = 'Program',
   Property = 'Property',
   StyleSheet = 'StyleSheet',
   TemplateElement = 'TemplateElement',
@@ -206,6 +208,10 @@ export enum DurationName {
 
 export enum ElementName {
   Br = 'br',
+}
+
+export enum ParserName {
+  Css = 'css-parser',
 }
 
 export enum CssProperty {
