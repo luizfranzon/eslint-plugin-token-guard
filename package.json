@@ -1,0 +1,73 @@
+{
+  "name": "eslint-plugin-token-guard",
+  "version": "0.1.0",
+  "description": "ESLint plugin that keeps AI coding agents on your design system: rejects hardcoded colors, sizes, fonts and inline styles, and tells the agent how to fix them with design tokens.",
+  "keywords": [
+    "ai-agents",
+    "ai-coding",
+    "astro",
+    "claude-code",
+    "coding-agents",
+    "css-variables",
+    "cursor",
+    "design-system",
+    "design-tokens",
+    "eslint",
+    "eslint-plugin",
+    "eslintplugin",
+    "guardrails",
+    "llm",
+    "react"
+  ],
+  "homepage": "https://github.com/luizfranzon/eslint-plugin-token-guard#readme",
+  "bugs": {
+    "url": "https://github.com/luizfranzon/eslint-plugin-token-guard/issues"
+  },
+  "license": "MIT",
+  "author": "Luiz Fernando Franzon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luizfranzon/eslint-plugin-token-guard.git"
+  },
+  "files": [
+    "dist",
+    "docs"
+  ],
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "types": "./dist/index.d.ts",
+    "default": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run build && npm run validate",
+    "test:coverage": "vitest run --coverage --coverage.include=src",
+    "lint": "oxlint --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "knip": "knip",
+    "validate": "npm run lint && npm run format:check && npm run typecheck && npm run knip && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/parser": "^8.77.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "knip": "^6.58.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "eslint": ">=9.0.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
