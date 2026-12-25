@@ -50,7 +50,7 @@ Off by default, on in the `strict` preset:
 | `tokenMath` | Tokens scaled by a fraction, fractional viewport units, `fr` above 12 |
 | `effects` | `hue-rotate`, `saturate`, `brightness`, `sepia`, partial `opacity`, `scale` and `zoom` |
 
-Options are the same as for [no-literal-values](no-literal-values.md): `check`, `units`, `allowValues` and `messages`.
+It takes `check`, `units`, `allowValues` and `messages`, set on this rule: options given to [no-literal-values](no-literal-values.md) do not carry over. Message ids: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale`.
 
 ## Not covered
 

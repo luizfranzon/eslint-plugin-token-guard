@@ -36,4 +36,4 @@ const a = <p {...{ style: 'margin: 0' }} />;
 | Option | Meaning |
 | --- | --- |
 | `allowCssVariables` | Accept `style` that only sets custom properties: `style={{ '--progress': value }}`, `style="--x: 1"`, `el.style.setProperty('--x', value)` |
-| `messages` | Replace a message, by id: `inlineAttribute`, `inlineScript`. Placeholder: `{{tokensFiles}}` |
+| `messages` | Replace a message, by id: `inlineAttribute`, `inlineScript`, `inlineMarkup`. Placeholder: `{{tokensFiles}}` |
