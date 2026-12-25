@@ -12,6 +12,21 @@ el.style.color = 'var(--color-text)';
 el.classList.add('is-active');
 ```
 
+## Indirect writes
+
+Also reported:
+
+```js
+const s = el.style; s.color = x; // and const { style } = el
+el['sty' + 'le'].color = x;
+el.animate([{ opacity: 0 }], 200);
+el.attributeStyleMap.set('margin', x);
+sheet.insertRule(css); // and replaceSync
+document.createElement('style');
+el.innerHTML = '<b style="color: red">x</b>'; // any string carrying CSS, data URLs included
+const a = <p {...{ style: 'margin: 0' }} />;
+```
+
 ## Options
 
 ```js

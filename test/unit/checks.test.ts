@@ -9,7 +9,7 @@ import {
   createState as buildState,
 } from '../../src/helpers/literal-checks.js';
 import { report } from '../../src/helpers/report.js';
-import { isStyleAttributeCall, isStyleMemberWrite } from '../../src/helpers/style-writes.js';
+import { isStyleCall, isStyleMemberWrite } from '../../src/helpers/style-writes.js';
 import type { AstNode } from '../../src/types/ast.js';
 import { attribute, call, identifier, jsxIdentifier, literal, member, withParent } from './nodes.js';
 
@@ -130,13 +130,13 @@ describe('style writes', () => {
   ])('detects %s', (_name, type) => {
     const node = style();
     withParent(node, { type, left: node });
-    expect(isStyleMemberWrite(node)).toBe(true);
+    expect(isStyleMemberWrite(createContext().context, node)).toBe(true);
   });
 
   it('treats a read as harmless', () => {
     const node = style();
     member(node, identifier('display'));
-    expect(isStyleMemberWrite(node)).toBe(false);
+    expect(isStyleMemberWrite(createContext().context, node)).toBe(false);
   });
 
   it('detects Object.assign only when style is the target', () => {
@@ -144,8 +144,8 @@ describe('style writes', () => {
     const source = style();
     call(assign(), target, identifier('x'));
     call(assign(), identifier('x'), source);
-    expect(isStyleMemberWrite(target)).toBe(true);
-    expect(isStyleMemberWrite(source)).toBe(false);
+    expect(isStyleMemberWrite(createContext().context, target)).toBe(true);
+    expect(isStyleMemberWrite(createContext().context, source)).toBe(false);
   });
 
   it.each([
@@ -156,6 +156,6 @@ describe('style writes', () => {
     ['getAttribute', [literal('style')], false],
   ])('%s -> %#', (method, args, expected) => {
     const node = call(member(identifier('el'), identifier(method)), ...args);
-    expect(isStyleAttributeCall(node)).toBe(expected);
+    expect(isStyleCall(createContext().context, node)).toBe(expected);
   });
 });

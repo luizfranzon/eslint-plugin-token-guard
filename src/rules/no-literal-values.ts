@@ -2,8 +2,18 @@ import type { Rule } from 'eslint';
 import { NodeType } from '../constants/enums.js';
 import { LITERAL_VALUE_MESSAGES } from '../constants/messages.js';
 import { LITERAL_VALUE_SCHEMA } from '../constants/schemas.js';
-import { checkAttribute, checkProperty, checkText, createState } from '../helpers/literal-checks.js';
+import {
+  checkAssignment,
+  checkAttribute,
+  checkComposed,
+  checkDeclarator,
+  checkProperty,
+  checkSetAttribute,
+  checkText,
+  createState,
+} from '../helpers/literal-checks.js';
 import { isTokenFile } from '../helpers/settings.js';
+import type { AstNode } from '../types/ast.js';
 import { toRuleMessages } from '../utils/messages.js';
 
 function createListeners(context: Rule.RuleContext): Rule.RuleListener {
@@ -13,12 +23,24 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
   const onAttribute = checkAttribute.bind(null, state);
   const onProperty = checkProperty.bind(null, state);
   const onText = checkText.bind(null, state);
+  const onDeclarator = checkDeclarator.bind(null, state);
+  const onAssignment = checkAssignment.bind(null, state);
+  const onComposed = checkComposed.bind(null, state);
+  const onCall = (call: AstNode) => {
+    checkSetAttribute(state, call);
+    checkComposed(state, call);
+  };
 
   const listeners = {
     [NodeType.JSXAttribute]: onAttribute,
     [NodeType.Property]: onProperty,
     [NodeType.Literal]: onText,
     [NodeType.TemplateElement]: onText,
+    [NodeType.VariableDeclarator]: onDeclarator,
+    [NodeType.AssignmentExpression]: onAssignment,
+    [NodeType.BinaryExpression]: onComposed,
+    [NodeType.TemplateLiteral]: onComposed,
+    [NodeType.CallExpression]: onCall,
   };
   return listeners as Rule.RuleListener;
 }

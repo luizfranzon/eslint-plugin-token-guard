@@ -8,6 +8,18 @@ export function normalizeValue(value: string): string {
   return lower.replace(SHORT_HEX, '#$1$1$2$2$3$3');
 }
 
+export function stripQuotes(value: string): string {
+  return value.trim().replace(/^["']|["']$/g, '');
+}
+
+export function decodeBase64(value: string): string | undefined {
+  try {
+    return atob(value);
+  } catch {
+    return undefined;
+  }
+}
+
 export function escapeRegExp(text: string): string {
   return text.replace(REGEXP_SYMBOLS, '\\$&');
 }

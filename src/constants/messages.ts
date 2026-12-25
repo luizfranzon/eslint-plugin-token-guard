@@ -33,6 +33,9 @@ export const LITERAL_VALUE_MESSAGES = {
 };
 
 export const INLINE_STYLE_MESSAGES = {
+  [MessageId.InlineMarkup]:
+    'Style written inside a string. Why: CSS carried by markup, a data URL or injected HTML escapes every design token check. ' +
+    'Fix: write real elements in the template, give them classes and style those in a <style> block with tokens from {{tokensFiles}}.',
   [MessageId.InlineAttribute]:
     'Inline style attribute. Why: it mixes presentation into markup, cannot be reused, overridden or checked against design tokens. ' +
     'Fix: give the element a class and style it in the component <style> block with tokens from {{tokensFiles}}. ' +

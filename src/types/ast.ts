@@ -24,4 +24,7 @@ export interface AstNode {
   expressions?: AstNode[];
   quasis?: AstNode[];
   properties?: AstNode[];
+  elements?: Array<AstNode | null>;
+  id?: AstNode;
+  init?: AstNode;
 }

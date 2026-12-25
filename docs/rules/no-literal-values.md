@@ -14,6 +14,20 @@ const brand = 'var(--color-primary)';
 const title = { fontSize: 'var(--text-title)' };
 ```
 
+## Disguised values
+
+The rule works out what an expression evaluates to when the source alone says it, so splitting a value does not hide it:
+
+```js
+const a = '#' + 'ff6600'; // also templates, `const` bindings and ['#', 'ff6600'].join('')
+const b = String.fromCharCode(35, 102, 54, 48); // also atob() and toString(16)
+const brandColor = 'tomato'; // named colour under a name that talks about colour
+const titleFont = 'Comic Sans MS'; // font family
+el.setAttribute('bgcolor', 'tomato');
+```
+
+A reference inside a sentence, such as `'Order #1234'`, is not read as a colour.
+
 ## Options
 
 ```js

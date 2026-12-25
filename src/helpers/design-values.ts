@@ -1,5 +1,11 @@
 import { Category, MessageId } from '../constants/enums.js';
-import { BREAKPOINT, COLOR_FUNCTION, FIXED_DURATION, HEX_COLOR } from '../constants/patterns.js';
+import {
+  BREAKPOINT,
+  COLOR_FUNCTION,
+  FIXED_DURATION,
+  HEX_COLOR,
+  PROSE_REFERENCE,
+} from '../constants/patterns.js';
 import { normalizeValue } from '../utils/text.js';
 import { resolveOptions, type ResolvedOptions } from './options.js';
 
@@ -11,7 +17,8 @@ export interface DesignValue {
 type Finder = (text: string, options: ResolvedOptions) => string | undefined;
 
 const findColor: Finder = (text) => {
-  const match = HEX_COLOR.exec(text) ?? COLOR_FUNCTION.exec(text);
+  const searched = text.replace(PROSE_REFERENCE, '');
+  const match = HEX_COLOR.exec(searched) ?? COLOR_FUNCTION.exec(searched);
   return match?.[0];
 };
 

@@ -24,6 +24,7 @@ export enum MessageId {
   Font = 'font',
   InlineAttribute = 'inlineAttribute',
   InlineScript = 'inlineScript',
+  InlineMarkup = 'inlineMarkup',
   Shadow = 'shadow',
   ZIndex = 'zIndex',
   Duration = 'duration',
@@ -31,23 +32,31 @@ export enum MessageId {
 }
 
 export enum NodeType {
+  ArrayExpression = 'ArrayExpression',
   AssignmentExpression = 'AssignmentExpression',
   BinaryExpression = 'BinaryExpression',
   CallExpression = 'CallExpression',
   ConditionalExpression = 'ConditionalExpression',
+  Identifier = 'Identifier',
   JSXAttribute = 'JSXAttribute',
   JSXExpressionContainer = 'JSXExpressionContainer',
   JSXIdentifier = 'JSXIdentifier',
   JSXNamespacedName = 'JSXNamespacedName',
+  JSXSpreadAttribute = 'JSXSpreadAttribute',
   Literal = 'Literal',
   LogicalExpression = 'LogicalExpression',
   MemberExpression = 'MemberExpression',
   ObjectExpression = 'ObjectExpression',
+  ObjectPattern = 'ObjectPattern',
   Property = 'Property',
   TemplateElement = 'TemplateElement',
   TemplateLiteral = 'TemplateLiteral',
+  TSAsExpression = 'TSAsExpression',
+  TSNonNullExpression = 'TSNonNullExpression',
+  TSSatisfiesExpression = 'TSSatisfiesExpression',
   UnaryExpression = 'UnaryExpression',
   UpdateExpression = 'UpdateExpression',
+  VariableDeclarator = 'VariableDeclarator',
 }
 
 export enum ColorAttribute {
@@ -90,6 +99,35 @@ export enum SelectorMethod {
 
 export enum StyleName {
   Style = 'style',
+  AttributeStyleMap = 'attributeStyleMap',
+  Animate = 'animate',
+  CreateElement = 'createElement',
+}
+
+export enum StylesheetMethod {
+  InsertRule = 'insertRule',
+  ReplaceSync = 'replaceSync',
+}
+
+export enum StyleMapMethod {
+  Set = 'set',
+  Append = 'append',
+  Delete = 'delete',
+}
+
+/** Calls whose result can be worked out from their literal arguments. */
+export enum JoinMethod {
+  Join = 'join',
+  ToString = 'toString',
+  FromCharCode = 'fromCharCode',
+}
+
+export enum Operator {
+  Plus = '+',
+}
+
+export enum VariableKind {
+  Const = 'const',
 }
 
 export enum StyleWriteMethod {
@@ -106,6 +144,8 @@ export enum GlobalName {
   Object = 'Object',
   Assign = 'assign',
   Hash = 'hash',
+  String = 'String',
+  Atob = 'atob',
 }
 
 /** What `no-literal-values` can look for; each one is switched on or off through `check`. */

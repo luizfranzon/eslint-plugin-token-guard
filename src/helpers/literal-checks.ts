@@ -6,6 +6,7 @@ import {
   FontName,
   MessageId,
   NodeType,
+  Operator,
   ShadowName,
   ZIndexName,
 } from '../constants/enums.js';
@@ -14,14 +15,23 @@ import { ALLOWED_VALUE, INTRINSIC_ELEMENT } from '../constants/patterns.js';
 import type { AstNode } from '../types/ast.js';
 import type { LiteralValueOptions } from '../types/options.js';
 import { isEnumValue } from '../utils/enum.js';
-import { getAttributeName, getIdentifierName, getPropertyName, isNodeType } from '../utils/nodes.js';
+import {
+  getAttributeName,
+  getIdentifierName,
+  getMemberName,
+  getPropertyName,
+  isNodeType,
+} from '../utils/nodes.js';
 import { normalizeValue } from '../utils/text.js';
+import { foldConstant, foldString, type Folded } from './constant-folding.js';
 import { findDesignValues } from './design-values.js';
 import { isExempt } from './exemptions.js';
+import { isFontFamilyFor, isNamedColorFor } from './named-checks.js';
 import { resolveOptions, type ResolvedOptions } from './options.js';
 import { report } from './report.js';
 import { resolveTokenFiles } from './settings.js';
 import { collectStaticValues, getStaticText } from './static-values.js';
+import { getSetAttributeArguments } from './style-writes.js';
 import { loadTokenIndex, suggestToken, type TokenIndex } from './token-index.js';
 
 export interface CheckState {
@@ -117,9 +127,80 @@ export function checkAttribute(state: CheckState, attribute: AstNode): void {
   for (const node of values) checkStrictValue(state, node, MessageId.Color);
 }
 
+function findNamedMessage(state: CheckState, name: string, value: string): LiteralMessageId | undefined {
+  if (state.options.allowed.has(normalizeValue(value))) return undefined;
+  if (state.options.check[Category.Color] && isNamedColorFor(name, value)) return MessageId.Color;
+  if (state.options.check[Category.Font] && isFontFamilyFor(name, value)) return MessageId.Font;
+  return undefined;
+}
+
+/** `const brandColor = 'tomato'` or `ctx.fillStyle = 'red'`. */
+function checkNamedValue(state: CheckState, name: string, value: AstNode | undefined): void {
+  const values = collectStaticValues(value);
+  for (const node of values) {
+    const text = getStaticText(node);
+    const messageId = findNamedMessage(state, name, text);
+    if (!messageId || state.checked.has(node)) continue;
+
+    state.checked.add(node);
+    reportLiteral(state, node, messageId, text);
+  }
+}
+
 export function checkProperty(state: CheckState, property: AstNode): void {
   const name = getPropertyName(property);
-  checkStrictName(state, name, property.value);
+  if (checkStrictName(state, name, property.value)) return;
+  checkNamedValue(state, name ?? '', property.value as AstNode | undefined);
+}
+
+export function checkDeclarator(state: CheckState, declarator: AstNode): void {
+  const name = getIdentifierName(declarator.id);
+  checkNamedValue(state, name ?? '', declarator.init);
+}
+
+export function checkAssignment(state: CheckState, assignment: AstNode): void {
+  const target = assignment.left;
+  const name = getMemberName(target) ?? getIdentifierName(target);
+  checkNamedValue(state, name ?? '', assignment.right);
+}
+
+/** `setAttribute('bgcolor', 'tomato')` is the attribute written from a script. */
+export function checkSetAttribute(state: CheckState, call: AstNode): void {
+  const [nameNode, value] = getSetAttributeArguments(call);
+  const name = foldString(state.context, nameNode) ?? '';
+  if (checkStrictName(state, name, value)) return;
+  if (!state.options.check[Category.Color] || !isEnumValue(ColorAttribute, name)) return;
+
+  const values = collectStaticValues(value);
+  for (const node of values) checkStrictValue(state, node, MessageId.Color);
+}
+
+/** An inner piece of a larger expression is judged together with the whole of it. */
+function isInnerPiece(state: CheckState, node: AstNode): boolean {
+  const parent = node.parent;
+  const isSum = isNodeType(parent, NodeType.BinaryExpression) && parent?.operator === Operator.Plus;
+  const isTemplate = isNodeType(parent, NodeType.TemplateLiteral);
+  if (!isSum && !isTemplate) return false;
+  return foldConstant(state.context, parent) !== undefined;
+}
+
+/** Values found in one of the written strings are already reported there. */
+function reportAssembled(state: CheckState, node: AstNode, folded: Folded): void {
+  const text = String(folded.value);
+  const found = findDesignValues(text, state.options);
+  const hidden = found.filter(({ value }) => !folded.parts.some((part) => part.includes(value)));
+
+  for (const { messageId, value } of hidden) {
+    reportLiteral(state, node, messageId as LiteralMessageId, value);
+  }
+}
+
+/** `'#' + 'ff6600'`, `[…].join('')`, `atob(…)`: values assembled to get past a text search. */
+export function checkComposed(state: CheckState, node: AstNode): void {
+  if (isExempt(node, state.options.ignored) || isInnerPiece(state, node)) return;
+
+  const folded = foldConstant(state.context, node);
+  if (typeof folded?.value === 'string') reportAssembled(state, node, folded);
 }
 
 export function checkText(state: CheckState, node: AstNode): void {

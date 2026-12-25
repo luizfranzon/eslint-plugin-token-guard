@@ -265,7 +265,8 @@ Agents fix what a check reports, so make the check part of their loop:
 
 - CSS files and `<style>` blocks need Stylelint.
 - Vue and Svelte templates are not checked.
-- Named colours in plain strings (`'red'`) pass; they are caught in colour attributes.
+- A named colour is caught when the name holding it talks about colour (`brandColor = 'tomato'`, `color: 'red'`); `const x = 'tomato'` passes.
+- Values are worked out only from what the source states: literals, `const` bindings and simple string operations. Imports and runtime data are not followed.
 - SVG files are not read.
 - It does not check that a `var(--token)` you use exists.
 
