@@ -8,6 +8,10 @@ Warns when two or more `<br>` follow each other, which usually means spacing mad
 <br />
 <br />
 
+<br />{' '}<br />;
+<br /><span /><br />; // an empty tag without attributes shows nothing
+el.innerHTML = 'a<br><br>b';
+
 // passes
 <p>Line one<br />Line two</p>
 ```

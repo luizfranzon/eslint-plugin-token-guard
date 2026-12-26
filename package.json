@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-token-guard",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "ESLint plugin that keeps AI coding agents on your design system: rejects hardcoded colors, sizes, fonts and inline styles, and tells the agent how to fix them with design tokens.",
   "keywords": [
     "ai-agents",
@@ -17,7 +17,9 @@
     "eslintplugin",
     "guardrails",
     "llm",
-    "react"
+    "react",
+    "sass",
+    "scss"
   ],
   "homepage": "https://github.com/luizfranzon/eslint-plugin-token-guard#readme",
   "bugs": {
@@ -54,7 +56,8 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run knip && npm test"
   },
   "dependencies": {
-    "postcss": "^8.5.35"
+    "postcss": "^8.5.35",
+    "postcss-scss": "^4.0.9"
   },
   "devDependencies": {
     "@eslint/css": "^2.0.1",

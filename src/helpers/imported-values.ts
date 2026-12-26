@@ -6,6 +6,7 @@ import { COLOR_NAME_HINT, RELATIVE_JSON } from '../constants/patterns.js';
 import { normalizeValue } from '../utils/text.js';
 import { findDesignValues } from './design-values.js';
 import type { ResolvedOptions } from './options.js';
+import { isProductName } from './named-checks.js';
 import { resolveTokenFiles } from './settings.js';
 import { readCached } from './token-index.js';
 
@@ -24,6 +25,8 @@ function judgeText(text: string, path: string, options: ResolvedOptions): string
   const [found] = findDesignValues(text, options);
   if (found) return found.value;
 
+  const key = path.split('.').at(-1) ?? '';
+  if (isProductName(key, text)) return undefined;
   const isNamed = COLOR_NAME_HINT.test(path) && NAMED_COLORS.has(normalized);
   return options.check[Category.Color] && isNamed ? text : undefined;
 }

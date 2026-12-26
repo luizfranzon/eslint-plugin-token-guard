@@ -14,6 +14,27 @@ export const DEFAULT_CATEGORIES: Record<Category, boolean> = {
   [Category.UnknownToken]: true,
 };
 
-export const DEFAULT_UNITS = ['px', 'rem', 'em', 'pt', 'pc', 'cm', 'mm', 'in', 'Q', 'ch', 'ex'];
+export const DEFAULT_UNITS = [
+  'px',
+  'rem',
+  'em',
+  'pt',
+  'pc',
+  'cm',
+  'mm',
+  'in',
+  'Q',
+  'ch',
+  'ex',
+  'cap',
+  'ic',
+  'rch',
+  'rex',
+  'rcap',
+  'ric',
+];
+
+/** Percentages of a mix or a transparency that count as a usual step. */
+export const ALPHA_STEP = 5;
 
 export const CSS_VARIABLE_PREFIX = '--';

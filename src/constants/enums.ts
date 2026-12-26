@@ -1,6 +1,6 @@
 export enum PluginInfo {
   Name = 'eslint-plugin-token-guard',
-  Version = '0.2.0',
+  Version = '0.3.0',
   Namespace = 'token-guard',
 }
 
@@ -49,6 +49,9 @@ export enum MessageId {
 
 export enum NodeType {
   ArrayExpression = 'ArrayExpression',
+  ArrayPattern = 'ArrayPattern',
+  ArrowFunctionExpression = 'ArrowFunctionExpression',
+  AssignmentPattern = 'AssignmentPattern',
   AstroHTMLComment = 'AstroHTMLComment',
   AstroRawText = 'AstroRawText',
   Block = 'Block',
@@ -56,12 +59,18 @@ export enum NodeType {
   BinaryExpression = 'BinaryExpression',
   CallExpression = 'CallExpression',
   ConditionalExpression = 'ConditionalExpression',
+  ExportAllDeclaration = 'ExportAllDeclaration',
+  ExportNamedDeclaration = 'ExportNamedDeclaration',
+  FunctionDeclaration = 'FunctionDeclaration',
+  FunctionExpression = 'FunctionExpression',
   Identifier = 'Identifier',
   ImportDeclaration = 'ImportDeclaration',
   ImportExpression = 'ImportExpression',
   JSXAttribute = 'JSXAttribute',
+  Line = 'Line',
   JSXElement = 'JSXElement',
   JSXEmptyExpression = 'JSXEmptyExpression',
+  JSXFragment = 'JSXFragment',
   JSXExpressionContainer = 'JSXExpressionContainer',
   JSXIdentifier = 'JSXIdentifier',
   JSXNamespacedName = 'JSXNamespacedName',
@@ -71,13 +80,22 @@ export enum NodeType {
   LogicalExpression = 'LogicalExpression',
   MemberExpression = 'MemberExpression',
   ObjectExpression = 'ObjectExpression',
+  NewExpression = 'NewExpression',
   ObjectPattern = 'ObjectPattern',
   Program = 'Program',
   Property = 'Property',
+  PropertyDefinition = 'PropertyDefinition',
+  ReturnStatement = 'ReturnStatement',
+  SequenceExpression = 'SequenceExpression',
+  SpreadElement = 'SpreadElement',
   StyleSheet = 'StyleSheet',
+  TaggedTemplateExpression = 'TaggedTemplateExpression',
+  SwitchCase = 'SwitchCase',
   TemplateElement = 'TemplateElement',
   TemplateLiteral = 'TemplateLiteral',
   TSAsExpression = 'TSAsExpression',
+  TSEnumDeclaration = 'TSEnumDeclaration',
+  TSEnumMember = 'TSEnumMember',
   TSNonNullExpression = 'TSNonNullExpression',
   TSSatisfiesExpression = 'TSSatisfiesExpression',
   UnaryExpression = 'UnaryExpression',
@@ -90,6 +108,11 @@ export enum ColorAttribute {
   Stroke = 'stroke',
   Color = 'color',
   BgColor = 'bgcolor',
+  BgColorCamel = 'bgColor',
+  FloodColor = 'flood-color',
+  FloodColorCamel = 'floodColor',
+  LightingColor = 'lighting-color',
+  LightingColorCamel = 'lightingColor',
   StopColor = 'stop-color',
   StopColorCamel = 'stopColor',
 }
@@ -107,11 +130,36 @@ export enum FontName {
 export enum IgnoredName {
   Href = 'href',
   XlinkHref = 'xlink:href',
+  XlinkHrefCamel = 'xlinkHref',
   Src = 'src',
   SrcSet = 'srcset',
   Sizes = 'sizes',
   Media = 'media',
   Id = 'id',
+  ImageSizes = 'imageSizes',
+  /** Of `IntersectionObserver`, which does not read CSS variables. */
+  RootMargin = 'rootMargin',
+}
+
+/** Attributes that hold text for people. */
+export enum TextAttribute {
+  Alt = 'alt',
+  Placeholder = 'placeholder',
+  Title = 'title',
+  AriaLabel = 'aria-label',
+  AriaDescription = 'aria-description',
+}
+
+/** Names that hold an address, so `#add` under them is an anchor. */
+export enum FragmentName {
+  To = 'to',
+  Url = 'url',
+}
+
+export enum BrowserThemeName {
+  ThemeColor = 'themeColor',
+  Viewport = 'viewport',
+  Metadata = 'metadata',
 }
 
 /** `#add` in querySelector('#add') is a selector, not a colour. */
@@ -121,6 +169,7 @@ export enum SelectorMethod {
   GetElementById = 'getElementById',
   Closest = 'closest',
   Matches = 'matches',
+  Locator = 'locator',
 }
 
 export enum StyleName {
@@ -128,6 +177,16 @@ export enum StyleName {
   AttributeStyleMap = 'attributeStyleMap',
   Animate = 'animate',
   CreateElement = 'createElement',
+  KeyframeEffect = 'KeyframeEffect',
+}
+
+/** Functions that build an element from a tag or component and its props. */
+export enum ElementFactory {
+  CreateElement = 'createElement',
+  CloneElement = 'cloneElement',
+  Jsx = 'jsx',
+  Jsxs = 'jsxs',
+  JsxDev = 'jsxDEV',
 }
 
 export enum StylesheetMethod {
@@ -146,6 +205,9 @@ export enum JoinMethod {
   Join = 'join',
   ToString = 'toString',
   FromCharCode = 'fromCharCode',
+  FromCodePoint = 'fromCodePoint',
+  ToFixed = 'toFixed',
+  Reduce = 'reduce',
 }
 
 export enum Operator {
@@ -177,12 +239,21 @@ export enum SetAttributeMethod {
 export enum GlobalName {
   Object = 'Object',
   Assign = 'assign',
+  DefineProperty = 'defineProperty',
+  Undefined = 'undefined',
   Hash = 'hash',
+  Reflect = 'Reflect',
   String = 'String',
   Atob = 'atob',
+  Array = 'Array',
+  Buffer = 'Buffer',
+  FontFace = 'FontFace',
   Eval = 'eval',
   Require = 'require',
   Math = 'Math',
+  Map = 'Map',
+  FromEntries = 'fromEntries',
+  StyleDeclaration = 'CSSStyleDeclaration',
 }
 
 /** What `no-literal-values` can look for; each one is switched on or off through `check`. */
@@ -229,12 +300,31 @@ export enum ElementName {
 
 export enum ParserName {
   Css = 'css-parser',
+  Scss = 'scss-parser',
+}
+
+export enum StyleSyntax {
+  Css = 'css',
+  Scss = 'scss',
+}
+
+export enum SassRuleName {
+  Include = 'include',
+  Mixin = 'mixin',
+  Function = 'function',
+  Return = 'return',
+  Each = 'each',
+  Use = 'use',
+  Forward = 'forward',
+  Content = 'content',
 }
 
 export enum CssProperty {
   Color = 'color',
   InitialValue = 'initial-value',
+  Font = 'font',
   FontFamily = 'font-family',
+  FontWeight = 'font-weight',
   Background = 'background',
   BackgroundColor = 'background-color',
   Filter = 'filter',
@@ -249,6 +339,8 @@ export enum AtRuleName {
   Media = 'media',
   Container = 'container',
   Import = 'import',
+  Apply = 'apply',
+  CustomMedia = 'custom-media',
   FontFace = 'font-face',
   Keyframes = 'keyframes',
 }
@@ -259,6 +351,7 @@ export enum Preset {
   React = 'react',
   Astro = 'astro',
   Css = 'css',
+  Scss = 'scss',
 }
 
 export enum StringMethod {
@@ -270,12 +363,21 @@ export enum StringMethod {
   Replace = 'replace',
   ReplaceAll = 'replaceAll',
   Repeat = 'repeat',
+  Substr = 'substr',
+  CharAt = 'charAt',
+  At = 'at',
+  Trim = 'trim',
+  TrimStart = 'trimStart',
+  TrimEnd = 'trimEnd',
   ToUpperCase = 'toUpperCase',
   ToLowerCase = 'toLowerCase',
 }
 
 export enum ArrayMethod {
   Split = 'split',
+  Concat = 'concat',
+  From = 'from',
+  Values = 'values',
   Reverse = 'reverse',
   Push = 'push',
   Pop = 'pop',
@@ -284,12 +386,30 @@ export enum ArrayMethod {
   Splice = 'splice',
   Sort = 'sort',
   Fill = 'fill',
+  Map = 'map',
+}
+
+/** Calls that take the name of a style and its value, in jQuery and D3. */
+export enum StyleSetter {
+  Css = 'css',
+  Attr = 'attr',
+  Style = 'style',
+}
+
+export enum CanvasMethod {
+  AddColorStop = 'addColorStop',
 }
 
 export enum NumberFunction {
   Number = 'Number',
   ParseInt = 'parseInt',
   ParseFloat = 'parseFloat',
+}
+
+export enum DecodeFunction {
+  Component = 'decodeURIComponent',
+  Uri = 'decodeURI',
+  Unescape = 'unescape',
 }
 
 export enum MathMethod {

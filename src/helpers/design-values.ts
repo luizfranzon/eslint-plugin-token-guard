@@ -1,14 +1,11 @@
 import { Category, MessageId } from '../constants/enums.js';
-import {
-  BREAKPOINT,
-  COLOR_FUNCTION,
-  FIXED_DURATION,
-  HEX_COLOR,
-  NUMERIC_REFERENCE,
-  PROSE_REFERENCE,
-} from '../constants/patterns.js';
+import { BRACKETED, BREAKPOINT, FIXED_DURATION, LOCAL_REFERENCE } from '../constants/patterns.js';
 import { normalizeValue } from '../utils/text.js';
+import { findLiteralColors } from './data-urls.js';
+import { findLiteralSize } from './sizes.js';
 import { stripAllowedBreakpoints } from './breakpoints.js';
+import { describesMeasure, stripDimensions, stripReferences } from './prose.js';
+import { stripTokenColors } from './token-expressions.js';
 import { resolveOptions, type ResolvedOptions } from './options.js';
 
 export interface DesignValue {
@@ -18,17 +15,17 @@ export interface DesignValue {
 
 type Finder = (text: string, options: ResolvedOptions) => string | undefined;
 
-const findColor: Finder = (text) => {
-  const searched = text.replace(PROSE_REFERENCE, '').replace(NUMERIC_REFERENCE, '');
-  const match = HEX_COLOR.exec(searched) ?? COLOR_FUNCTION.exec(searched);
-  return match?.[0];
+const findColor: Finder = (text, options) => {
+  const searched = stripTokenColors(stripReferences(text)).replace(LOCAL_REFERENCE, ' ');
+  return findLiteralColors(searched).find((color) => !options.allowed.has(normalizeValue(color)));
 };
 
 const findBreakpoint: Finder = (text) => BREAKPOINT.exec(text)?.[1];
 
-const findSize: Finder = (text, options) => options.sizePattern?.exec(text)?.[0];
+const findSize: Finder = (text, options) =>
+  describesMeasure(text) ? undefined : findLiteralSize(stripDimensions(text), options);
 
-const findDuration: Finder = (text) => FIXED_DURATION.exec(text)?.[0];
+const findDuration: Finder = (text) => (describesMeasure(text) ? undefined : FIXED_DURATION.exec(text)?.[0]);
 
 const FINDERS = [
   { category: Category.Color, messageId: MessageId.Color, find: findColor },
@@ -37,9 +34,14 @@ const FINDERS = [
   { category: Category.Duration, messageId: MessageId.Duration, find: findDuration },
 ];
 
+/** Colours, sizes, durations and breakpoints all have one of these. */
+const DESIGN_HINT = /[#(\d]/;
+
 export function findDesignValues(text: string, options = resolveOptions()): DesignValue[] {
+  if (!DESIGN_HINT.test(text)) return [];
   const found: DesignValue[] = [];
-  const searched = stripAllowedBreakpoints(text, options.breakpoints);
+  const spaced = text.replace(BRACKETED, (group) => group.replaceAll('_', ' '));
+  const searched = stripAllowedBreakpoints(spaced, options.breakpoints);
 
   for (const { category, messageId, find } of FINDERS) {
     if (!options.check[category]) continue;

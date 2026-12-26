@@ -1,6 +1,8 @@
 import { readFileSync, statSync } from 'node:fs';
-import { TOKEN_DECLARATION } from '../constants/patterns.js';
-import { normalizeValue } from '../utils/text.js';
+import { StyleSyntax } from '../constants/enums.js';
+import { SASS_DECLARATION, TOKEN_DECLARATION } from '../constants/patterns.js';
+import { SASS_FLAG } from '../constants/scss.js';
+import { blankScssComments, normalizeValue } from '../utils/text.js';
 
 /** Token names by the value they hold. */
 export type TokenIndex = Map<string, string[]>;
@@ -21,35 +23,51 @@ export function readCached(path: string): string {
   const cached = cache.get(path);
   if (cached?.modified === stats.mtimeMs) return cached.source;
 
-  const source = readFileSync(path, 'utf8');
+  const text = readFileSync(path, 'utf8');
+  const source = path.endsWith('.scss') ? blankScssComments(text) : text;
   cache.set(path, { modified: stats.mtimeMs, source });
   return source;
+}
+
+/** Keeps what was worked out from the token files until their text changes. */
+export function cacheBySource<Result>(build: (source: string) => Result): (paths: string[]) => Result {
+  const results = new Map<string, { source: string; result: Result }>();
+  return (paths) => {
+    const key = paths.join('\n');
+    const source = paths.map(readCached).join('\n');
+    const known = results.get(key);
+    if (known?.source === source) return known.result;
+
+    const result = build(source);
+    results.set(key, { source, result });
+    return result;
+  };
 }
 
 function indexTokens(source: string): TokenIndex {
   const index: TokenIndex = new Map();
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '');
 
-  for (const [, name = '', value = ''] of code.matchAll(TOKEN_DECLARATION)) {
-    const key = normalizeValue(value);
-    const names = index.get(key) ?? [];
-    index.set(key, [...names, name]);
+  const declarations = [...code.matchAll(TOKEN_DECLARATION), ...code.matchAll(SASS_DECLARATION)];
+  for (const [, name = '', value = ''] of declarations) {
+    const key = normalizeValue(value.replace(SASS_FLAG, ''));
+    const names = index.get(key);
+    if (names) names.push(name);
+    else index.set(key, [name]);
   }
   return index;
 }
 
-export function loadTokenIndex(paths: string[]): TokenIndex {
-  const sources = paths.map(readCached);
-  const source = sources.join('\n');
-  return indexTokens(source);
-}
+export const loadTokenIndex = cacheBySource(indexTokens);
 
-export function suggestToken(index: TokenIndex, value: string): string {
+/** A Sass variable is only offered where Sass can read it. */
+export function suggestToken(index: TokenIndex, value: string, syntax = StyleSyntax.Css): string {
   const key = normalizeValue(value);
-  const names = index.get(key);
-  if (!names) return '';
+  const isUsable = (name: string) => syntax === StyleSyntax.Scss || !name.startsWith('$');
+  const names = index.get(key)?.filter(isUsable) ?? [];
+  if (names.length === 0) return '';
 
   const shown = names.slice(0, MAX_SUGGESTIONS);
-  const references = shown.map((name) => `var(${name})`);
+  const references = shown.map((name) => (name.startsWith('$') ? name : `var(${name})`));
   return ` Tokens with this value: ${references.join(', ')}.`;
 }
