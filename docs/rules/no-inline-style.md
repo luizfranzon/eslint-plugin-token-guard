@@ -5,11 +5,14 @@ Rejects `style` attributes and styles set from script.
 ```js
 // fails
 <p style="display:none" />;
-el.style.color = 'var(--color-text)';
+el.style.display = 'none';
+el.style.setProperty('--brand', 'tomato');
 
 // passes
 <p class="hidden" />;
 el.classList.add('is-active');
+el.style.color = 'var(--color-text)';
+el.style.setProperty('--progress', `${ratio}`);
 ```
 
 ## Indirect writes

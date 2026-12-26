@@ -63,7 +63,7 @@ its job (...). Tokens with this value: var(--color-on-primary), var(--color-surf
 
 | Rule | In `recommended` | What it reports |
 | --- | --- | --- |
-| [`no-literal-values`](docs/rules/no-literal-values.md) | error | Literal colours, sizes and fonts in scripts and markup |
+| [`no-literal-values`](docs/rules/no-literal-values.md) | error | Literal colours, sizes and fonts in scripts, markup and imported JSON, and invented tokens |
 | [`no-literal-css`](docs/rules/no-literal-css.md) | error | The same in Astro `<style>` blocks and `.css` files |
 | [`no-inline-style`](docs/rules/no-inline-style.md) | error | Styles written in markup, from script or inside strings |
 | [`no-repeated-br`](docs/rules/no-repeated-br.md) | warn | `<br>` repeated to make space |
@@ -78,18 +78,26 @@ Agents under pressure to pass a check sometimes disguise a value instead of usin
 const a = '#' + 'ff6600'; // also templates, join(), String.fromCharCode() and atob()
 const brandColor = 'tomato';
 const titleFont = 'Comic Sans MS';
+const b = '0000ff'.padStart(7, '#'); // also concat(), slice(), replace(), +=, push() and eval of literals
+const card = { padding: 10 + 3 }; // a bare number under a spacing or radius name
+import palette from './palette.json'; // a JSON file holding design values
 
 const s = el.style;
 s.color = x; // alias of el.style
 el['sty' + 'le'].color = x;
 el.animate([{ opacity: 0 }], 200);
 el.innerHTML = '<b style="color: red">x</b>';
+el.innerHTML = '<font color="tomato">x</font>';
+sheet.replace('a{color:tomato}');
 ```
 
 ```css
 a { background: url("data:image/svg+xml,%3Csvg fill='%23ff0000'/%3E"); }
 a { color: var(--color-surface); background: var(--color-surface); } /* invisible text */
 a { padding: var(--text-display); } /* a type token used as spacing */
+a { color: var(--color-nope); } /* a token that does not exist */
+a { color: color-mix(in srgb, var(--color-primary) 37%, white); } /* a shade of its own */
+@font-face { font-family: Mine; src: url(mine.woff2); } /* a new typeface */
 ```
 
 ### Repeated `<br>`
@@ -148,7 +156,8 @@ npx eslint src
 
 - skips those files, since that is where literal values belong;
 - names them in the messages;
-- suggests the tokens that hold a reported value, from `--name: value` pairs.
+- suggests the tokens that hold a reported value, from `--name: value` pairs;
+- reports a `var(--name)` that none of them declares.
 
 ## Setup by project
 
@@ -249,9 +258,9 @@ Switch them with `check`.
 
 | Category | Default | Reports | Rules |
 | --- | --- | --- | --- |
-| `color` | on | Hex, colour functions, named colours; in CSS also system colours, data URLs and invisible text | both |
+| `color` | on | Hex, colour functions, named colours; in CSS also system colours, data URLs, invisible text and `color-mix()` with uneven amounts (not a step of 5%) | both |
 | `size` | on | Numbers with a fixed unit, such as `12px` | both |
-| `font` | on | Literal family, size and weight; in CSS also the `font` shorthand and remote `@import` | both |
+| `font` | on | Literal family, size and weight; in CSS also the `font` shorthand, remote `@import` and `@font-face` outside a token file | both |
 | `tokenRole` | on | A token used against its name | CSS |
 | `unknownToken` | on | `var(--name)` that neither a token file nor the current file declares. Needs CSS token files | both |
 | `shadow` | off | Literal shadows | both |
@@ -364,6 +373,8 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 | No token suggestion | The value differs from the token (`16px` and `1rem` are not converted), or the file does not use `--name: value` |
 | `.css` files are not checked | The `css` preset is missing; see [CSS files](#css-files) |
 | `Key "languageOptions": Unexpected key "parser"` | The `css` preset and `@eslint/css` cover the same files; keep one, see [CSS files](#css-files) |
+| A variable set by another file or a library is reported as unknown | Only token files and the current file are read; list it in `externalVariables` |
+| `65ch` is reported | `ch` counts as a fixed size; leave it out of `units` |
 | Data such as `{ color: 'red' }` is reported | A named colour under a colour name counts; add it to `allowValues` |
 | An option works in scripts but not in CSS | `no-literal-css` has its own options |
 
@@ -372,9 +383,10 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 - SCSS and Less are not checked.
 - Vue and Svelte templates and styles are not checked.
 - A named colour is caught when the name holding it talks about colour (`brandColor = 'tomato'`, `color: 'red'`); `const x = 'tomato'` passes.
-- Values are worked out only from what the source states: literals, `const` bindings and simple string operations. Imports and runtime data are not followed.
+- Values are worked out only from what the source states: literals, `const` bindings, `let` built with `+=`, and string and array methods. Functions are not run and runtime data is not followed.
+- Of the imports, only JSON files with a relative path are read: path aliases and other formats are not.
 - SVG files are not read.
-- It does not check that a `var(--token)` you use exists.
+- Unknown tokens are only found when a CSS token file is configured.
 
 ## Contributing
 
@@ -394,7 +406,7 @@ npm run validate
 
 It formats the code, then runs the linter, type check, Knip and the tests. Commit whatever the formatter changed, then open a pull request. CI runs `npm run check`, the same list without rewriting files.
 
-Please add a test for every change in behaviour: rule cases go in `test/rules.test.ts`, `test/options.test.ts`, `test/css.test.ts`, `test/evasion.test.ts` or `test/line-breaks.test.ts`, and helper tests in `test/unit/`.
+Please add a test for every change in behaviour: rule cases go in the files under `test/`: what must be reported in `gaps.test.ts` or `evasion.test.ts`, and what must stay accepted in `legitimate.test.ts`, and helper tests in `test/unit/`.
 
 ## Licence
 

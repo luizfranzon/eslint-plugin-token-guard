@@ -28,23 +28,23 @@ On by default:
 
 | Category | Reports |
 | --- | --- |
-| `color` | Hex, colour functions, named and system colours, colours inside data URLs, text in the colour of its own background |
-| `size` | Numbers with `px`, `rem`, `em` or `pt` (see `units`) |
-| `font` | Literal font family, size and weight, the `font` shorthand, remote `@import` |
+| `color` | Hex, colour functions, named and system colours, colours inside data URLs, text in the colour of its own background, `color-mix()` with amounts that are not a step of 5% |
+| `size` | Numbers with `px`, `rem`, `em`, `pt`, `pc`, `cm`, `mm`, `in`, `Q`, `ch` or `ex` (see `units`) |
+| `font` | Literal font family, size and weight, the `font` shorthand, remote `@import`, `@font-face` |
 | `tokenRole` | A token used against its name, such as a `--text-*` token as padding |
+| `unknownToken` | `var(--name)` that neither a CSS token file nor the current file declares. Variables from elsewhere go in `settings['token-guard'].externalVariables` |
 
 Off by default, on in the `strict` preset:
 
 | Category | Reports |
 | --- | --- |
 | `shadow`, `zIndex`, `duration` | Literal shadows, stacking numbers and timings |
-| `unknownToken` | `var(--name)` that neither a token file nor the current file declares |
 | `breakpoint` | Sizes in `@media` and `@container` queries, except the widths listed in `settings['token-guard'].breakpoints` |
 | `tokenMath` | Tokens scaled by a fraction, fractional viewport units, `fr` above 12 |
 | `effects` | `hue-rotate`, `saturate`, `brightness`, `sepia`, partial `opacity`, `scale` and `zoom` |
 
-It takes `check`, `units`, `allowValues` and `messages`, set on this rule: options given to [no-literal-values](no-literal-values.md) do not carry over. Message ids: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale`.
+It takes `check`, `units`, `allowValues` and `messages`, set on this rule: options given to [no-literal-values](no-literal-values.md) do not carry over. Message ids: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `fontFace`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale`.
 
 ## Not covered
 
-SCSS, Sass and Less are skipped when they are not valid CSS. `<style>` in Vue and Svelte files is not read. `forced-colors` system colours are accepted. `@font-face` is accepted only inside a token file, and `color-mix()` only with amounts in steps of 5%.
+SCSS, Sass and Less are skipped when they are not valid CSS. `<style>` in Vue and Svelte files is not read. `forced-colors` system colours are accepted. Token files are not checked.

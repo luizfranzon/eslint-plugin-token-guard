@@ -26,14 +26,14 @@ const titleFont = 'Comic Sans MS'; // font family
 el.setAttribute('bgcolor', 'tomato');
 ```
 
-A reference inside a sentence, such as `'Order #1234'`, is not read as a colour.
+A reference inside a sentence, such as `'Order #1234'` or `'see #404'`, is not read as a colour.
 
 ## Options
 
 ```js
 'token-guard/no-literal-values': ['error', {
-  check: { color: true, size: true, font: true, shadow: false, zIndex: false, duration: false, breakpoint: false },
-  units: ['px', 'rem', 'em', 'pt'],
+  check: { color: true, size: true, font: true, shadow: false, zIndex: false, duration: false, breakpoint: false, tokenRole: true, unknownToken: true },
+  units: ['px', 'rem', 'em', 'pt', 'pc', 'cm', 'mm', 'in', 'Q', 'ch', 'ex'],
   allowValues: [],
   ignoreAttributes: [],
   colorProps: [],
@@ -48,7 +48,7 @@ A reference inside a sentence, such as `'Order #1234'`, is not read as a colour.
 | `allowValues` | Values always accepted, such as `1px`. `#fff` and `#ffffff` are the same |
 | `ignoreAttributes` | Extra attributes and object keys to skip, besides `href`, `src`, `srcset`, `sizes`, `media`, `id` and `xlink:href` |
 | `colorProps` | Component props that hold a colour. Colour attributes on HTML and SVG elements are always checked |
-| `messages` | Replace any message, by id: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`. Placeholders: `{{value}}`, `{{tokensFiles}}`, `{{suggestion}}` |
+| `messages` | Replace any message, by id: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `importedValue`. Placeholders: `{{value}}`, `{{tokensFiles}}`, `{{suggestion}}` |
 
 `shadow`, `zIndex` and `duration` check properties such as `boxShadow`, `zIndex` and `transitionDuration`. `duration` also finds `200ms` inside strings.
 
