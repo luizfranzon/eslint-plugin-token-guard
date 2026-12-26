@@ -6,7 +6,7 @@
 
 **Guardrails that keep AI coding agents on your design system.**
 
-Rejects hardcoded colours, sizes, fonts and inline styles, in markup, scripts and CSS, and tells the agent how to fix each one with your design tokens. Works just as well for people.
+Rejects hardcoded colours, sizes, fonts and inline styles, in markup, scripts, CSS and SCSS, and tells the agent how to fix each one with your design tokens. Works just as well for people.
 
 ![ESLint 9+](https://img.shields.io/badge/ESLint-9%2B-4B32C3?logo=eslint&logoColor=white)
 ![Written in TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -64,7 +64,7 @@ its job (...). Tokens with this value: var(--color-on-primary), var(--color-surf
 | Rule | In `recommended` | What it reports |
 | --- | --- | --- |
 | [`no-literal-values`](docs/rules/no-literal-values.md) | error | Literal colours, sizes and fonts in scripts, markup and imported JSON, and invented tokens |
-| [`no-literal-css`](docs/rules/no-literal-css.md) | error | The same in Astro `<style>` blocks and `.css` files |
+| [`no-literal-css`](docs/rules/no-literal-css.md) | error | The same in Astro `<style>` blocks, `.css` and `.scss` files |
 | [`no-inline-style`](docs/rules/no-inline-style.md) | error | Styles written in markup, from script or inside strings |
 | [`no-repeated-br`](docs/rules/no-repeated-br.md) | warn | `<br>` repeated to make space |
 
@@ -104,6 +104,14 @@ a { padding: var(--text-display); } /* a type token used as spacing */
 a { color: var(--color-nope); } /* a token that does not exist */
 a { color: color-mix(in srgb, var(--color-primary) 37%, white); } /* a shade of its own */
 @font-face { font-family: Mine; src: url(mine.woff2); } /* a new typeface */
+```
+
+```scss
+.a { color: #{'tom' + 'ato'}; } // also string.unquote(), string.slice() and nth()
+.a { color: color.adjust($brand, $lightness: -7%); } // a shade of its own
+.a { margin: $space-4 + 3px; padding: rem(14); }
+.a { @include card($background: tomato); }
+$colors: map.merge($colors, (primary: #ff6600));
 ```
 
 ### Repeated `<br>`
@@ -162,7 +170,7 @@ npx eslint src
 
 - skips those files, since that is where literal values belong;
 - names them in the messages;
-- suggests the tokens that hold a reported value, from `--name: value` pairs;
+- suggests the tokens that hold a reported value, from `--name: value` pairs and, in SCSS, from `$name: value`;
 - reports a `var(--name)` that none of them declares.
 
 ## Setup by project
@@ -226,6 +234,7 @@ It checks the template, the frontmatter and client `<script>` blocks.
 | `react` | all four | default | Same as `recommended`, named for React projects |
 | `astro` | all four | default | Covers `.astro` and script files; accepts `client:media` |
 | `css` | `no-literal-css` | default | For `.css` files ([setup](#css-files)) |
+| `scss` | `no-literal-css` | default | For `.scss` files ([setup](#scss)) |
 
 In every preset `no-repeated-br` is a warning and the other rules are errors.
 
@@ -353,7 +362,32 @@ If you already use [`@eslint/css`](https://github.com/eslint/css) for general CS
 }
 ```
 
-SCSS and Less still need another tool, such as [Stylelint](https://stylelint.io).
+### SCSS
+
+For `.scss` files, add the `scss` preset, again with nothing else to install. `<style lang="scss">` in Astro works without it:
+
+```js
+export default [
+  ...tokenGuard.configs.recommended,
+  ...tokenGuard.configs.css,
+  ...tokenGuard.configs.scss,
+  { settings: { 'token-guard': { tokensFiles: ['src/styles/_tokens.scss'] } } },
+];
+```
+
+| ❌ Rejected | ✅ Accepted |
+| --- | --- |
+| `$brand: tomato;` outside a token file | `color: $brand;`, `color: tokens.$brand;` |
+| `margin: $space-4 + 3px;` | `margin: $space-4 * 2;` |
+| `darken($brand, 7%)` | `darken($brand, 10%)`, `rgba($brand, 0.5)` |
+| `@include card(13px);` | `@include card($space-4);` |
+| `@include text-color(red);` | `@include badge(red);`, `map.get($colors, red)` |
+
+Token files may be `.scss`. The built-in Sass functions and the arguments of mixins are read too: [the rule](docs/rules/no-literal-css.md#scss) lists what is reported and what passes.
+
+To turn on every category in SCSS, add `...tokenGuard.configs.strict` to the list.
+
+Indented Sass and Less still need another tool, such as [Stylelint](https://stylelint.io).
 
 ## Using it with coding agents
 
@@ -376,8 +410,9 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 | `.tsx` or `.jsx` files are not checked | The config has no `files` entry for them; see [setup](#setup-by-project) |
 | `Parsing error` on a `.ts` file | `@typescript-eslint/parser` is not configured |
 | Token files are reported | `tokensFiles` is missing, or the path is not relative to where ESLint runs |
-| No token suggestion | The value differs from the token (`16px` and `1rem` are not converted), or the file does not use `--name: value` |
-| `.css` files are not checked | The `css` preset is missing; see [CSS files](#css-files) |
+| No token suggestion | The value differs from the token (`16px` and `1rem` are not converted), or the file does not use `--name: value`. A `$name` is only suggested in SCSS |
+| `.css` or `.scss` files are not checked | The `css` or `scss` preset is missing; see [CSS files](#css-files) |
+| `red` is reported in a mixin that takes a variant | The mixin or its parameter is named like a colour; write the name in quotes (`'red'`) |
 | `Key "languageOptions": Unexpected key "parser"` | The `css` preset and `@eslint/css` cover the same files; keep one, see [CSS files](#css-files) |
 | A variable set by another file or a library is reported as unknown | Only token files and the current file are read; list it in `externalVariables` |
 | A size in a sentence is reported | Text is told apart from CSS by a capital first letter (`'Lens 50mm'`); for lower-case text use `ignoreAttributes` or `allowValues` |
@@ -387,7 +422,8 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 
 ## Limits
 
-- SCSS and Less are not checked.
+- Indented Sass (`.sass`) and Less are not checked.
+- In SCSS, a literal that goes through a function of the project can pass, as in `same(tomato)`, and so can `red` given to a mixin whose name says nothing about colour.
 - Vue and Svelte templates and styles are not checked.
 - A named colour is caught where it is used as one (`brandColor = 'tomato'`, `border: 'thin solid tomato'`, `styled.div` templates); `const x = 'tomato'` passes until `x` reaches such a name.
 - Common colour names such as `green` often name a variant, so as a default value, in a palette or returned from a function they pass until the same file paints with them: `<circle fill={color} />` is reported, `<Chip color={color} />` is not. A class field such as `color = 'green'` always passes. `tomato` never does.

@@ -67,6 +67,7 @@ export enum NodeType {
   ImportDeclaration = 'ImportDeclaration',
   ImportExpression = 'ImportExpression',
   JSXAttribute = 'JSXAttribute',
+  Line = 'Line',
   JSXElement = 'JSXElement',
   JSXEmptyExpression = 'JSXEmptyExpression',
   JSXFragment = 'JSXFragment',
@@ -299,6 +300,23 @@ export enum ElementName {
 
 export enum ParserName {
   Css = 'css-parser',
+  Scss = 'scss-parser',
+}
+
+export enum StyleSyntax {
+  Css = 'css',
+  Scss = 'scss',
+}
+
+export enum SassRuleName {
+  Include = 'include',
+  Mixin = 'mixin',
+  Function = 'function',
+  Return = 'return',
+  Each = 'each',
+  Use = 'use',
+  Forward = 'forward',
+  Content = 'content',
 }
 
 export enum CssProperty {
@@ -306,6 +324,7 @@ export enum CssProperty {
   InitialValue = 'initial-value',
   Font = 'font',
   FontFamily = 'font-family',
+  FontWeight = 'font-weight',
   Background = 'background',
   BackgroundColor = 'background-color',
   Filter = 'filter',
@@ -332,6 +351,7 @@ export enum Preset {
   React = 'react',
   Astro = 'astro',
   Css = 'css',
+  Scss = 'scss',
 }
 
 export enum StringMethod {

@@ -17,7 +17,9 @@
     "eslintplugin",
     "guardrails",
     "llm",
-    "react"
+    "react",
+    "sass",
+    "scss"
   ],
   "homepage": "https://github.com/luizfranzon/eslint-plugin-token-guard#readme",
   "bugs": {
@@ -54,7 +56,8 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run knip && npm test"
   },
   "dependencies": {
-    "postcss": "^8.5.35"
+    "postcss": "^8.5.35",
+    "postcss-scss": "^4.0.9"
   },
   "devDependencies": {
     "@eslint/css": "^2.0.1",

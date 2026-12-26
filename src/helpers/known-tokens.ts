@@ -1,4 +1,5 @@
 import {
+  BUILT_DECLARATION,
   CSS_COMMENT,
   DEFINE_VARS,
   FUNCTION_PARAMETERS,
@@ -16,7 +17,7 @@ export interface KnownTokens {
   declared: ReadonlySet<string>;
   /** From the linted file and the settings. */
   local: ReadonlySet<string>;
-  /** Names ending in `*` in the settings. */
+  /** From names ending in `*` in the settings, and names that Sass builds. */
   prefixes: string[];
 }
 
@@ -65,9 +66,13 @@ function stripComments(file: SourceFile): string {
   return code.replace(STYLE_ELEMENT, (element) => element.replace(CSS_COMMENT, blank));
 }
 
-const loadDeclared = cacheBySource(
-  (source): ReadonlySet<string> => new Set(namesIn(source.replace(CSS_COMMENT, blank), VARIABLE_DECLARATION)),
-);
+const loadDeclared = cacheBySource((source) => {
+  const code = source.replace(CSS_COMMENT, blank);
+  return {
+    declared: new Set(namesIn(code, VARIABLE_DECLARATION)) as ReadonlySet<string>,
+    built: namesIn(code, BUILT_DECLARATION),
+  };
+});
 
 /** Undefined when the token files declare no custom property: then nothing can be called unknown. */
 export function loadKnownTokens(
@@ -75,7 +80,7 @@ export function loadKnownTokens(
   file: SourceFile,
   external: string[],
 ): KnownTokens | undefined {
-  const declared = loadDeclared(paths);
+  const { declared, built } = loadDeclared(paths);
   if (declared.size === 0) return undefined;
 
   const code = stripComments(file);
@@ -90,7 +95,11 @@ export function loadKnownTokens(
   return {
     declared,
     local: new Set([...local, ...definedVars(code), ...exact]),
-    prefixes: wildcards.map((name) => name.slice(0, -WILDCARD.length)),
+    prefixes: [
+      ...wildcards.map((name) => name.slice(0, -WILDCARD.length)),
+      ...built,
+      ...namesIn(code, BUILT_DECLARATION),
+    ],
   };
 }
 

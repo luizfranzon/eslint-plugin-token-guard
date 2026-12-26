@@ -1,4 +1,5 @@
 import {
+  COLOR_CHANNEL,
   COLOR_PROPERTY,
   CSS_WORD,
   FONT_SLANT,
@@ -104,7 +105,7 @@ const checkMixAmount: Check = ({ value }) => {
 
   const amounts = Array.from(value.matchAll(PERCENTAGE));
   const odd = amounts.find(([, amount]) => Number(amount) % ALPHA_STEP !== 0);
-  return found(MessageId.Derived, odd?.[0]);
+  return found(MessageId.Derived, odd?.[0] ?? COLOR_CHANNEL.exec(value)?.[0]);
 };
 
 /** `var(--x, 700)`: the literal a token falls back to. */

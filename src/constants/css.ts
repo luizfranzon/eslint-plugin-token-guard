@@ -59,7 +59,7 @@ export const STRICT_FONT_PROPERTY = /^(?:font|font-family|font-size|font-weight)
 /** Strings and `url()` hold addresses and text; token names may contain colour words. */
 export const OPAQUE_CSS = /url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"[^"]*"|'[^']*'|--[\w-]+/gi;
 
-export const CSS_WORD = /(?<![\w.-])[a-z]+(?![\w(-])/gi;
+export const CSS_WORD = /(?<![\w.$-])[a-z]+(?![\w(-])/gi;
 
 export const NAMED_PAINT = /(?:fill|stroke|stop-color|color)\s*[=:]\s*["']?([a-z]+)/gi;
 
@@ -67,6 +67,10 @@ export const NAMED_PAINT = /(?:fill|stroke|stop-color|color)\s*[=:]\s*["']?([a-z
 export const LONE_TOKEN = /^\s*var\(\s*(--[\w-]+)\s*\)\s*(?:none)?\s*$/i;
 
 export const REMOTE_IMPORT = /^(?:url\()?\s*["']?(?:https?:)?\/\/[^"')\s]+/i;
+
+/** A hue turned by an angle, or a channel set to a number, inside a mix of colours. */
+export const COLOR_CHANNEL =
+  /\$[a-z]+: \d*\.?\d+(?:deg)?|(?<![\w.-])\d*\.?\d+(?:deg|grad|rad|turn)(?![\w-])/i;
 
 /** A comment, or something that may hold `/*` without starting one. */
 export const CSS_COMMENT_OR_OPAQUE =

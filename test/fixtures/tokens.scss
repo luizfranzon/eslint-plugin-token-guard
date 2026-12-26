@@ -1,0 +1,12 @@
+// --color-old: #123456;
+// $old: #123456;
+$color-brand: #ff6600 !default;
+$space-4: 16px;
+
+:root {
+  --color-text: #1c1b1f;
+
+  @each $name, $value in $palette {
+    --palette-#{$name}: #{$value};
+  }
+}

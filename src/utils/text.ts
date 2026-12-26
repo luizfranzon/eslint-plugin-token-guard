@@ -1,4 +1,5 @@
 import { CSS_ESCAPE } from '../constants/css.js';
+import { SCSS_COMMENT_OR_OPAQUE } from '../constants/scss.js';
 
 const SHORT_HEX = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/;
 const REGEXP_SYMBOLS = /[.*+?^${}()|[\]\\]/g;
@@ -8,6 +9,13 @@ export function normalizeValue(value: string): string {
   const trimmed = value.trim();
   const lower = trimmed.toLowerCase();
   return lower.replace(SHORT_HEX, '#$1$1$2$2$3$3');
+}
+
+/** Comments become spaces, so offsets still point into the original text. */
+export function blankScssComments(text: string): string {
+  return text.replace(SCSS_COMMENT_OR_OPAQUE, (match) =>
+    match.startsWith('/') ? ' '.repeat(match.length) : match,
+  );
 }
 
 export function stripQuotes(value: string): string {

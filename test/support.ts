@@ -8,12 +8,12 @@ import type { LiteralValueOptions } from '../src/types/options.js';
 
 // Every case goes through ESLint with a preset and a token file, as a consumer would run it.
 const cwd = fileURLToPath(new URL('./fixtures', import.meta.url));
-const files = ['**/*.{astro,ts,tsx,css}'];
+const files = ['**/*.{astro,ts,tsx,css,scss}'];
 const settings = { tokensFiles: ['design-system.css'], breakpoints: ['48rem', '64rem'] };
 
 interface Setup {
   title: string;
-  ext: 'astro' | 'css' | 'ts' | 'tsx';
+  ext: 'astro' | 'css' | 'scss' | 'ts' | 'tsx';
   preset?: Preset.Recommended | Preset.Strict;
   options?: LiteralValueOptions;
 }
@@ -47,6 +47,7 @@ function createLinter({ preset = Preset.Recommended, options }: Setup): ESLint {
       { files: ['**/*.{ts,tsx}'], languageOptions: { parser: tsParser as Linter.Parser } },
       ...plugin.configs[preset].map((config) => ({ ...config, files })),
       ...plugin.configs.css,
+      ...plugin.configs.scss,
       {
         files,
         rules: { [RuleId.NoLiteralCss]: css, [RuleId.NoLiteralValues]: values } as Linter.RulesRecord,

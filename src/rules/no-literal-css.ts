@@ -1,5 +1,5 @@
 import type { Rule } from 'eslint';
-import { MessageId, NodeType, StyleName } from '../constants/enums.js';
+import { MessageId, NodeType, StyleName, StyleSyntax } from '../constants/enums.js';
 import { CSS_MESSAGES } from '../constants/messages.js';
 import { LITERAL_VALUE_SCHEMA } from '../constants/schemas.js';
 import { findCssValues, type CssFinding } from '../helpers/css-source.js';
@@ -9,12 +9,19 @@ import { isTokenFile } from '../helpers/settings.js';
 import { suggestToken } from '../helpers/token-index.js';
 import type { AstNode } from '../types/ast.js';
 import { toRuleMessages } from '../utils/messages.js';
-import { getIdentifierName } from '../utils/nodes.js';
+import { getAttributeName, getIdentifierName, getLiteralString } from '../utils/nodes.js';
+import { blankScssComments } from '../utils/text.js';
 
 type CssMessageId = keyof typeof CSS_MESSAGES;
 
-/** `offset` is where the CSS starts inside the file. */
-function reportFinding(state: CheckState, offset: number, finding: CssFinding): void {
+interface StyleText {
+  css: string;
+  /** Where the CSS starts inside the file. */
+  offset: number;
+  syntax: StyleSyntax;
+}
+
+function reportFinding(state: CheckState, { offset, syntax }: StyleText, finding: CssFinding): void {
   const { start, end, value } = finding;
   const messageId = finding.messageId as CssMessageId;
   const source = state.context.sourceCode;
@@ -23,20 +30,29 @@ function reportFinding(state: CheckState, offset: number, finding: CssFinding): 
     end: source.getLocFromIndex(offset + end),
   };
   const template = state.options.messages[messageId] ?? CSS_MESSAGES[messageId];
-  const suggestion = suggestToken(state.getTokens(), value);
+  const suggestion = suggestToken(state.getTokens(), value, syntax);
   report(state.context, { loc, messageId, template, value, suggestion });
 }
 
-function checkCss(state: CheckState, css: string, offset: number): void {
-  const findings = findCssValues(css, state.options);
-  for (const finding of findings) reportFinding(state, offset, finding);
+function checkCss(state: CheckState, style: StyleText): void {
+  const { css, syntax } = style;
+  const findings = findCssValues(css, state.options, syntax);
+  for (const finding of findings) reportFinding(state, style, finding);
 
-  for (const { name, start, end } of findUnknownIn(state, css)) {
-    reportFinding(state, offset, { messageId: MessageId.UnknownToken, value: name, start, end });
+  const code = syntax === StyleSyntax.Scss ? blankScssComments(css) : css;
+  for (const { name, start, end } of findUnknownIn(state, code)) {
+    reportFinding(state, style, { messageId: MessageId.UnknownToken, value: name, start, end });
   }
 }
 
-/** The content of `<style>` in an Astro file. Preprocessor syntax is left to other tools. */
+/** `<style lang="scss">`. */
+function getSyntax(element: AstNode | undefined): StyleSyntax {
+  const language = element?.attributes?.find((attribute) => getAttributeName(attribute) === 'lang');
+  const name = getLiteralString(language?.value as AstNode | undefined);
+  return name === StyleSyntax.Scss ? StyleSyntax.Scss : StyleSyntax.Css;
+}
+
+/** The content of `<style>` in an Astro file. Indented Sass and Less are left to other tools. */
 function checkStyleElement(state: CheckState, text: AstNode): void {
   const element = text.parent?.openingElement;
   const name = getIdentifierName(element?.name as AstNode | undefined);
@@ -44,13 +60,14 @@ function checkStyleElement(state: CheckState, text: AstNode): void {
 
   const [start = 0, end = 0] = text.range ?? [];
   const css = state.context.sourceCode.text.slice(start, end);
-  checkCss(state, css, start);
+  checkCss(state, { css, offset: start, syntax: getSyntax(element) });
 }
 
-/** A whole `.css` file, opened by this plugin's parser or by ESLint's CSS language. */
+/** A whole `.css` or `.scss` file, opened by this plugin's parser or by ESLint's CSS language. */
 function checkStylesheet(state: CheckState): void {
-  const css = state.context.sourceCode.text;
-  checkCss(state, css, 0);
+  const { text: css, parserServices } = state.context.sourceCode;
+  const syntax = parserServices?.syntax === StyleSyntax.Scss ? StyleSyntax.Scss : StyleSyntax.Css;
+  checkCss(state, { css, offset: 0, syntax });
 }
 
 /** `Program` is also the root of every script, so only the CSS parser's one counts. */

@@ -79,4 +79,4 @@ When `settings['token-guard'].tokensFiles` points to files with `--name: value` 
 - A literal behind a token: `var(--weight-bold, 700)`.
 - The rest of a value when only part of it is in `allowValues`.
 - Design values in a JSON file imported by a relative path, unless that file is listed in `tokensFiles`.
-- `var(--name)` that neither a CSS token file nor the current file declares (`unknownToken`). Declare library variables in `settings['token-guard'].externalVariables`.
+- `var(--name)` that neither a CSS token file nor the current file declares (`unknownToken`). A token file may be `.css` or `.scss`. Declare library variables in `settings['token-guard'].externalVariables`.

@@ -154,6 +154,9 @@ export const PLAIN_AMOUNT = /^\s*(?:-?\d*\.?\d+%?)?\s*$/;
 /** A `--name: value` pair, in CSS or as quoted keys in a script. */
 export const TOKEN_DECLARATION = /["']?(--[\w-]+)["']?\s*:\s*["']?([^;"'\n}]+)/g;
 
+/** A `$name: value` statement of Sass. */
+export const SASS_DECLARATION = /(?:^|[;{}])\s*(\$[\w-]+)\s*:\s*([^;{}]+)/g;
+
 /** Values that do not hardcode a design decision. A `var()` may still hide a literal fallback. */
 export const ALLOWED_VALUE =
   /^\s*(?:$|var\(|url\(|(?:none|inherit|initial|unset|revert|currentColor|transparent|context-fill|context-stroke)(?![\w-]))/i;
@@ -163,6 +166,9 @@ export const INTRINSIC_ELEMENT = /^[a-z]/;
 
 /** The custom property a line declares, in CSS, style attributes and objects. */
 export const VARIABLE_DECLARATION = /(--[\w-]+)["']?\s*:/g;
+
+/** `--color-#{$name}: …`: Sass declares every name that starts this way. */
+export const BUILT_DECLARATION = /(--[\w-]*)#\{[^{}]*\}(?:[\w-]|#\{[^{}]*\})*\s*:/g;
 
 /** A custom property declared by a script or by `@property`. */
 export const VARIABLE_REGISTRATION = /(?:setProperty\(\s*["'`]|@property\s+)(--[\w-]+)/g;

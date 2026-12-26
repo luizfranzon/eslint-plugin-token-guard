@@ -1,5 +1,5 @@
 import type { ESLint, Linter } from 'eslint';
-import { cssParser } from './parser/css-parser.js';
+import { cssParser, scssParser } from './parser/css-parser.js';
 import { Category, PluginInfo, Preset, RuleId, Severity } from './constants/enums.js';
 import type { InlineStyleOptions, LiteralValueOptions } from './types/options.js';
 
@@ -25,6 +25,7 @@ const DEFINITIONS: Record<Preset, PresetDefinition> = {
     files: ['**/*.{astro,js,jsx,ts,tsx}'],
   },
   [Preset.Css]: { files: ['**/*.css'], only: [RuleId.NoLiteralCss], parser: cssParser },
+  [Preset.Scss]: { files: ['**/*.scss'], only: [RuleId.NoLiteralCss], parser: scssParser },
 };
 
 function toEntry(options: object | undefined): Linter.RuleEntry {
