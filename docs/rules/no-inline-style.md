@@ -5,20 +5,38 @@ Rejects `style` attributes and styles set from script.
 ```js
 // fails
 <p style="display:none" />;
-el.style.color = 'var(--color-text)';
+el.style.display = 'none';
+el.style.setProperty('--brand', 'tomato');
 
 // passes
 <p class="hidden" />;
 el.classList.add('is-active');
+el.style.color = 'var(--color-text)';
+el.style.setProperty('--progress', `${ratio}`);
+```
+
+## Indirect writes
+
+Also reported:
+
+```js
+const s = el.style; s.color = x; // and const { style } = el
+el['sty' + 'le'].color = x;
+el.animate([{ opacity: 0 }], 200);
+el.attributeStyleMap.set('margin', x);
+sheet.insertRule(css); // and replaceSync
+document.createElement('style');
+el.innerHTML = '<b style="color: red">x</b>'; // any string carrying CSS, data URLs included
+const a = <p {...{ style: 'margin: 0' }} />;
 ```
 
 ## Options
 
 ```js
-'token-guard/no-inline-style': ['error', { allowCssVariables: false, messages: {} }]
+'token-guard/no-inline-style': ['error', { allowCssVariables: true, messages: {} }]
 ```
 
 | Option | Meaning |
 | --- | --- |
-| `allowCssVariables` | Accept `style` that only sets custom properties: `style={{ '--progress': value }}`, `style="--x: 1"`, `el.style.setProperty('--x', value)` |
-| `messages` | Replace a message, by id: `inlineAttribute`, `inlineScript`. Placeholder: `{{tokensFiles}}` |
+| `allowCssVariables` | On by default. Accepts `style` that only sets custom properties (`style={{ '--progress': value }}`, `style="--x: 1"`, `el.style.setProperty('--x', value)`) and script writes of a token (`el.style.color = 'var(--color-text)'`). A literal value in them, such as `--brand: tomato`, is still reported: only runtime values, tokens and plain numbers or percentages pass |
+| `messages` | Replace a message, by id: `inlineAttribute`, `inlineScript`, `inlineMarkup`. Placeholder: `{{tokensFiles}}` |

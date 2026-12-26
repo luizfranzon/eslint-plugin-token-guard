@@ -3,9 +3,13 @@ import { resolve } from 'node:path';
 import { PluginInfo } from '../constants/enums.js';
 import type { PluginSettings } from '../types/options.js';
 
-export function getTokenFiles(context: Rule.RuleContext): string[] {
+export function getSettings(context: Rule.RuleContext): PluginSettings {
   const settings = context.settings[PluginInfo.Namespace] as PluginSettings | undefined;
-  return settings?.tokensFiles ?? [];
+  return settings ?? {};
+}
+
+export function getTokenFiles(context: Rule.RuleContext): string[] {
+  return getSettings(context).tokensFiles ?? [];
 }
 
 export function resolveTokenFiles(context: Rule.RuleContext): string[] {

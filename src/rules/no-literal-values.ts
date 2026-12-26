@@ -2,8 +2,21 @@ import type { Rule } from 'eslint';
 import { NodeType } from '../constants/enums.js';
 import { LITERAL_VALUE_MESSAGES } from '../constants/messages.js';
 import { LITERAL_VALUE_SCHEMA } from '../constants/schemas.js';
-import { checkAttribute, checkProperty, checkText, createState } from '../helpers/literal-checks.js';
+import {
+  checkAccumulated,
+  checkAssignment,
+  checkAttribute,
+  checkComposed,
+  checkDeclarator,
+  checkImport,
+  checkProperty,
+  checkRequire,
+  checkSetAttribute,
+  checkText,
+  createState,
+} from '../helpers/literal-checks.js';
 import { isTokenFile } from '../helpers/settings.js';
+import type { AstNode } from '../types/ast.js';
 import { toRuleMessages } from '../utils/messages.js';
 
 function createListeners(context: Rule.RuleContext): Rule.RuleListener {
@@ -13,12 +26,31 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
   const onAttribute = checkAttribute.bind(null, state);
   const onProperty = checkProperty.bind(null, state);
   const onText = checkText.bind(null, state);
+  const onDeclarator = (declarator: AstNode) => {
+    checkDeclarator(state, declarator);
+    checkAccumulated(state, declarator);
+  };
+  const onImport = (node: AstNode) => checkImport(state, node, node.source);
+  const onAssignment = checkAssignment.bind(null, state);
+  const onComposed = checkComposed.bind(null, state);
+  const onCall = (call: AstNode) => {
+    checkSetAttribute(state, call);
+    checkRequire(state, call);
+    checkComposed(state, call);
+  };
 
   const listeners = {
     [NodeType.JSXAttribute]: onAttribute,
     [NodeType.Property]: onProperty,
     [NodeType.Literal]: onText,
     [NodeType.TemplateElement]: onText,
+    [NodeType.VariableDeclarator]: onDeclarator,
+    [NodeType.AssignmentExpression]: onAssignment,
+    [NodeType.BinaryExpression]: onComposed,
+    [NodeType.TemplateLiteral]: onComposed,
+    [NodeType.CallExpression]: onCall,
+    [NodeType.ImportDeclaration]: onImport,
+    [NodeType.ImportExpression]: onImport,
   };
   return listeners as Rule.RuleListener;
 }

@@ -32,6 +32,10 @@ export const LITERAL_VALUE_SCHEMA: Schema[] = [
   },
 ];
 
+export const ADVICE_SCHEMA: Schema[] = [
+  { type: 'object', additionalProperties: false, properties: { messages } },
+];
+
 export const INLINE_STYLE_SCHEMA: Schema[] = [
   {
     type: 'object',

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { INLINE_STYLE_MESSAGES, LITERAL_VALUE_MESSAGES } from '../../src/constants/messages.js';
+import { ADVICE_MESSAGES, CSS_MESSAGES, INLINE_STYLE_MESSAGES } from '../../src/constants/messages.js';
 import plugin, { MessageId, RuleId, RuleName } from '../../src/index.js';
 
 const packageFile = new URL('../../package.json', import.meta.url);
@@ -19,10 +19,10 @@ describe('plugin', () => {
   });
 
   it('has a message for every message id, each saying why and how to fix it', () => {
-    const messages = { ...LITERAL_VALUE_MESSAGES, ...INLINE_STYLE_MESSAGES };
+    const messages = { ...CSS_MESSAGES, ...INLINE_STYLE_MESSAGES, ...ADVICE_MESSAGES };
     expect(Object.keys(messages).toSorted()).toEqual(Object.values(MessageId).toSorted());
     for (const message of Object.values(messages)) {
-      expect(message).toMatch(/Why: .+Fix: .+\{\{tokensFiles\}\}/);
+      expect(message).toMatch(/Why: .+Fix: .+/);
     }
   });
 });

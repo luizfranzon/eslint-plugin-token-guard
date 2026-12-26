@@ -9,11 +9,22 @@ permissions:
   contents: read
 
 jobs:
+  # The plugin runs on whatever Node its users have, so the same checks run once per version.
+  # The jobs should agree: when only one fails, it is a compatibility problem with that Node.
   validate:
+    name: Lint and tests on Node ${{ matrix.node-version }} (${{ matrix.role }})
     runs-on: ubuntu-latest
     strategy:
+      # let the other versions finish, to tell a Node problem from a bug
+      fail-fast: false
       matrix:
-        node-version: [22, 24]
+        include:
+          - node-version: 22
+            role: oldest supported
+          - node-version: 24
+            role: previous LTS
+          - node-version: 26
+            role: latest LTS
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

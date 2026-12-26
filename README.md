@@ -6,14 +6,14 @@
 
 **Guardrails that keep AI coding agents on your design system.**
 
-Rejects hardcoded colours, sizes, fonts and inline styles, and tells the agent how to fix each one with your design tokens. Works just as well for people.
+Rejects hardcoded colours, sizes, fonts and inline styles, in markup, scripts and CSS, and tells the agent how to fix each one with your design tokens. Works just as well for people.
 
 ![ESLint 9+](https://img.shields.io/badge/ESLint-9%2B-4B32C3?logo=eslint&logoColor=white)
 ![Written in TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Works with Astro and React](https://img.shields.io/badge/works%20with-Astro%20%C2%B7%20React-3b4cca)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-green)
 
-[Quick start](#quick-start) · [Setup](#setup-by-project) · [Presets](#presets) · [Configuration](#configuration) · [Agents](#using-it-with-coding-agents) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
+[Rules](#rules) · [Quick start](#quick-start) · [Setup](#setup-by-project) · [Presets](#presets) · [Configuration](#configuration) · [Agents](#using-it-with-coding-agents) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
 
 </div>
 
@@ -59,16 +59,66 @@ its job (...). Tokens with this value: var(--color-on-primary), var(--color-surf
                                                         token-guard/no-literal-values
 ```
 
-There are two rules:
+## Rules
 
-| Rule | Rejects |
-| --- | --- |
-| [`token-guard/no-literal-values`](docs/rules/no-literal-values.md) | Hex and functional colours, sizes such as `12px`, literal font settings, colour attributes such as `fill="red"` |
-| [`token-guard/no-inline-style`](docs/rules/no-inline-style.md) | `style` attributes, writes to `el.style`, `setAttribute('style', …)` |
+| Rule | In `recommended` | What it reports |
+| --- | --- | --- |
+| [`no-literal-values`](docs/rules/no-literal-values.md) | error | Literal colours, sizes and fonts in scripts, markup and imported JSON, and invented tokens |
+| [`no-literal-css`](docs/rules/no-literal-css.md) | error | The same in Astro `<style>` blocks and `.css` files |
+| [`no-inline-style`](docs/rules/no-inline-style.md) | error | Styles written in markup, from script or inside strings |
+| [`no-repeated-br`](docs/rules/no-repeated-br.md) | warn | `<br>` repeated to make space |
+
+All names start with `token-guard/`.
+
+### Shortcuts it catches
+
+Agents under pressure to pass a check sometimes disguise a value instead of using a token. These are reported:
+
+```js
+const a = '#' + 'ff6600'; // also templates, join(), String.fromCharCode() and atob()
+const brandColor = 'tomato';
+const titleFont = 'Comic Sans MS';
+const b = '0000ff'.padStart(7, '#'); // also concat(), slice(), replace(), +=, push() and eval of literals
+const card = { padding: 10 + 3 }; // a bare number under a spacing or radius name
+import palette from './palette.json'; // a JSON file holding design values
+
+const s = el.style;
+s.color = x; // alias of el.style
+el['sty' + 'le'].color = x;
+el.animate([{ opacity: 0 }], 200);
+el.innerHTML = '<b style="color: red">x</b>';
+el.innerHTML = '<font color="tomato">x</font>';
+sheet.replace('a{color:tomato}');
+```
+
+```css
+a { background: url("data:image/svg+xml,%3Csvg fill='%23ff0000'/%3E"); }
+a { color: var(--color-surface); background: var(--color-surface); } /* invisible text */
+a { padding: var(--text-display); } /* a type token used as spacing */
+a { color: var(--color-nope); } /* a token that does not exist */
+a { color: color-mix(in srgb, var(--color-primary) 37%, white); } /* a shade of its own */
+@font-face { font-family: Mine; src: url(mine.woff2); } /* a new typeface */
+```
+
+### Repeated `<br>`
+
+This one is a warning, because a poem or an address does need its line breaks. The message asks whether the space is really needed, and shows how to keep it when it is. The comment goes above the first `<br>`:
+
+```astro
+{/* eslint-disable-next-line token-guard/no-repeated-br -- postal address */}
+<br />
+<br />
+```
+
+To turn the rule off everywhere:
+
+```js
+{ rules: { 'token-guard/no-repeated-br': 'off' } }
+```
 
 ## Quick start
 
-Requires ESLint 9 or later (flat config).
+Requires Node 22 or later and ESLint 9 or later (flat config).
 
 ```sh
 npm install --save-dev eslint eslint-plugin-token-guard
@@ -106,7 +156,8 @@ npx eslint src
 
 - skips those files, since that is where literal values belong;
 - names them in the messages;
-- suggests the tokens that hold a reported value, from `--name: value` pairs.
+- suggests the tokens that hold a reported value, from `--name: value` pairs;
+- reports a `var(--name)` that none of them declares.
 
 ## Setup by project
 
@@ -135,7 +186,7 @@ export default [
 ];
 ```
 
-The `react` preset accepts `style={{ '--progress': value }}`, the usual way to pass a dynamic value to CSS.
+`style={{ '--progress': value }}`, the usual way to pass a dynamic value to CSS, is accepted. A literal such as `'--brand': 'tomato'` is not.
 
 ### Astro
 
@@ -162,12 +213,15 @@ It checks the template, the frontmatter and client `<script>` blocks.
 
 ## Presets
 
-| Preset | Colour, size, font, inline style | Shadow, `z-index`, duration, breakpoint | Extra |
+| Preset | Rules | Categories | Extra |
 | --- | --- | --- | --- |
-| `recommended` | yes | no | |
-| `strict` | yes | yes | |
-| `react` | yes | no | `style` may set CSS variables |
-| `astro` | yes | no | Covers `.astro` and script files; accepts `client:media` |
+| `recommended` | all four | default | |
+| `strict` | all four | every category | |
+| `react` | all four | default | Same as `recommended`, named for React projects |
+| `astro` | all four | default | Covers `.astro` and script files; accepts `client:media` |
+| `css` | `no-literal-css` | default | For `.css` files ([setup](#css-files)) |
+
+In every preset `no-repeated-br` is a warning and the other rules are errors.
 
 To be strict in an Astro or React project, list `strict` after the other preset. When both presets give options to the same rule, the later one wins: `strict` after `astro` drops the `client:media` exception, so add it back through `ignoreAttributes` if you use it.
 
@@ -175,81 +229,139 @@ To be strict in an Astro or React project, list `strict` after the other preset.
 
 Change a rule after the preset. You only write what differs from the default.
 
+`no-literal-values` and `no-literal-css` take the same options, but **each rule is configured on its own**. Share an object to keep them equal:
+
 ```js
+// eslint.config.mjs
+const values = {
+  check: { effects: true, breakpoint: true },
+  units: ['px', 'rem'],
+  allowValues: ['1px'],
+};
+
 export default [
   ...tokenGuard.configs.recommended,
   {
     rules: {
-      'token-guard/no-literal-values': [
-        'error',
-        {
-          check: { font: false, zIndex: true },
-          units: ['px', 'rem'],
-          allowValues: ['1px'],
-          ignoreAttributes: ['data-test-id'],
-          colorProps: ['tint'],
-          messages: { color: 'Use a colour from {{tokensFiles}}.{{suggestion}}' },
-        },
-      ],
-      'token-guard/no-inline-style': ['warn', { allowCssVariables: true }],
+      'token-guard/no-literal-values': ['error', { ...values, colorProps: ['tint'] }],
+      'token-guard/no-literal-css': ['error', values],
+      'token-guard/no-inline-style': ['error', { allowCssVariables: false }],
+      'token-guard/no-repeated-br': 'off',
     },
   },
 ];
 ```
 
-| Option | Use it when |
-| --- | --- |
-| `check` | A category does not apply to your project, or you want one that is off by default |
-| `units` | You accept some units, for example `em` |
-| `allowValues` | A specific value is fine everywhere, such as a `1px` border |
-| `ignoreAttributes` | An attribute or object key holds text that looks like a value |
-| `colorProps` | Your components take colours through props |
-| `messages` | You want to point to your own guide or use another language |
-| `allowCssVariables` | You pass dynamic values to CSS through custom properties |
+### Categories
 
-Every option and message id is described in the page of each rule: [no-literal-values](docs/rules/no-literal-values.md) and [no-inline-style](docs/rules/no-inline-style.md).
+Switch them with `check`.
+
+| Category | Default | Reports | Rules |
+| --- | --- | --- | --- |
+| `color` | on | Hex, colour functions, named colours; in CSS also system colours, data URLs, invisible text and `color-mix()` with uneven amounts (not a step of 5%) | both |
+| `size` | on | Numbers with a fixed unit, such as `12px` | both |
+| `font` | on | Literal family, size and weight; in CSS also the `font` shorthand, remote `@import` and `@font-face` outside a token file | both |
+| `tokenRole` | on | A token used against its name | CSS |
+| `unknownToken` | on | `var(--name)` that neither a token file nor the current file declares. Needs CSS token files | both |
+| `shadow` | off | Literal shadows | both |
+| `zIndex` | off | Literal stacking numbers | both |
+| `duration` | off | Literal timings | both |
+| `breakpoint` | off | Literal breakpoints | both |
+| `tokenMath` | off | A token times a fraction, fractional viewport units, `fr` above 12 | CSS |
+| `effects` | off | `hue-rotate`, `saturate`, `brightness`, `sepia`, partial `opacity`, `scale`, `zoom` | CSS |
+
+The `strict` preset turns all of them on.
+
+### Options
+
+| Option | Rules | Default | Use it when |
+| --- | --- | --- | --- |
+| `check` | both | see above | A category does not apply to your project, or you want one that is off |
+| `units` | both | `px`, `rem`, `em`, `pt`, `pc`, `cm`, `mm`, `in`, `Q`, `ch`, `ex` | You accept some units, for example `em` |
+| `allowValues` | both | none | A specific value is fine everywhere, such as a `1px` border |
+| `ignoreAttributes` | `no-literal-values` | none | An attribute or object key holds text that looks like a value |
+| `colorProps` | `no-literal-values` | none | Your components take colours through props |
+| `allowCssVariables` | `no-inline-style` | `true` | Set `false` to reject custom properties and `var(--token)` writes too |
+| `messages` | all | built in | You want to point to your own guide or use another language |
+
+`messages` replaces a message by id, and accepts `{{value}}`, `{{tokensFiles}}` and `{{suggestion}}`:
+
+| Rule | Message ids |
+| --- | --- |
+| `no-literal-values` | `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `importedValue` |
+| `no-literal-css` | the ids above, plus `fontFace`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale` |
+| `no-inline-style` | `inlineAttribute`, `inlineScript`, `inlineMarkup` |
+| `no-repeated-br` | `repeatedBr` |
+
+Three settings are shared by all rules: `tokensFiles`, `breakpoints` and `externalVariables`.
+
+```js
+{
+  settings: {
+    'token-guard': {
+      tokensFiles: ['src/styles/colors.css', 'src/styles/space.css'],
+      // widths that media and container queries may use, since they cannot be CSS variables
+      breakpoints: ['48rem', '64rem'],
+      // variables a library declares; a trailing * matches a prefix
+      externalVariables: ['--sl-*'],
+    },
+  },
+}
+```
 
 ### Adopting it in an existing project
 
 Start with `warn`, fix file by file, then switch to `error`:
 
 ```js
-{ rules: { 'token-guard/no-literal-values': 'warn', 'token-guard/no-inline-style': 'warn' } }
+{
+  rules: {
+    'token-guard/no-literal-values': 'warn',
+    'token-guard/no-literal-css': 'warn',
+    'token-guard/no-inline-style': 'warn',
+  },
+}
 ```
 
 ## CSS files
 
-This plugin does not read `.css` files or `<style>` blocks. Cover them with [Stylelint](https://stylelint.io):
-
-```sh
-npm install --save-dev stylelint
-```
+Astro `<style>` blocks are checked out of the box. For `.css` files, add the `css` preset. There is nothing else to install:
 
 ```js
-// stylelint.config.mjs
-export default {
-  rules: {
-    'color-no-hex': true,
-    'color-named': 'never',
-    'unit-disallowed-list': ['px', 'rem', 'em', 'pt'],
-  },
-  overrides: [{ files: ['src/styles/tokens.css'], rules: { 'color-no-hex': null, 'unit-disallowed-list': null } }],
-};
+// eslint.config.mjs
+import tokenGuard from 'eslint-plugin-token-guard';
+
+export default [...tokenGuard.configs.recommended, ...tokenGuard.configs.css];
 ```
 
-```sh
-npx stylelint "src/**/*.css"
+Then run ESLint on them too, for example `eslint src`. `eslint-disable` comments work as in any other file, and CSS that cannot be parsed fails the run.
+
+If you already use [`@eslint/css`](https://github.com/eslint/css) for general CSS rules, leave the preset out and turn the rule on in your own block:
+
+```js
+{
+  files: ['**/*.css'],
+  plugins: { css, 'token-guard': tokenGuard },
+  language: 'css/css',
+  rules: { 'token-guard/no-literal-css': 'error' },
+}
 ```
 
-For `<style>` blocks in `.astro` or HTML files, add `postcss-html` as the custom syntax.
+SCSS and Less still need another tool, such as [Stylelint](https://stylelint.io).
 
 ## Using it with coding agents
 
 Agents fix what a check reports, so make the check part of their loop:
 
-1. Add a script, such as `"lint": "eslint src --no-inline-config"`. The flag ignores `eslint-disable` comments.
+1. Add a script, such as `"lint": "eslint src --no-inline-config"`. The flag ignores `eslint-disable` comments, so an agent cannot silence a rule.
 2. In your `AGENTS.md` or `CLAUDE.md`, ask the agent to run it before finishing and not to edit the lint config.
 3. Run it in CI, where the agent cannot skip it.
+
+With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored too. The warning still shows but does not fail the run, unless you also pass `--max-warnings 0`. In that case, turn the rule off for the files that need the breaks:
+
+```js
+{ files: ['src/pages/contact.astro'], rules: { 'token-guard/no-repeated-br': 'off' } }
+```
 
 ## Troubleshooting
 
@@ -259,15 +371,22 @@ Agents fix what a check reports, so make the check part of their loop:
 | `Parsing error` on a `.ts` file | `@typescript-eslint/parser` is not configured |
 | Token files are reported | `tokensFiles` is missing, or the path is not relative to where ESLint runs |
 | No token suggestion | The value differs from the token (`16px` and `1rem` are not converted), or the file does not use `--name: value` |
-| Text such as `'Order #1234'` is reported as a colour | `#1234` is a valid hex colour; add it to `allowValues` |
+| `.css` files are not checked | The `css` preset is missing; see [CSS files](#css-files) |
+| `Key "languageOptions": Unexpected key "parser"` | The `css` preset and `@eslint/css` cover the same files; keep one, see [CSS files](#css-files) |
+| A variable set by another file or a library is reported as unknown | Only token files and the current file are read; list it in `externalVariables` |
+| `65ch` is reported | `ch` counts as a fixed size; leave it out of `units` |
+| Data such as `{ color: 'red' }` is reported | A named colour under a colour name counts; add it to `allowValues` |
+| An option works in scripts but not in CSS | `no-literal-css` has its own options |
 
 ## Limits
 
-- CSS files and `<style>` blocks need Stylelint.
-- Vue and Svelte templates are not checked.
-- Named colours in plain strings (`'red'`) pass; they are caught in colour attributes.
+- SCSS and Less are not checked.
+- Vue and Svelte templates and styles are not checked.
+- A named colour is caught when the name holding it talks about colour (`brandColor = 'tomato'`, `color: 'red'`); `const x = 'tomato'` passes.
+- Values are worked out only from what the source states: literals, `const` bindings, `let` built with `+=`, and string and array methods. Functions are not run and runtime data is not followed.
+- Of the imports, only JSON files with a relative path are read: path aliases and other formats are not.
 - SVG files are not read.
-- It does not check that a `var(--token)` you use exists.
+- Unknown tokens are only found when a CSS token file is configured.
 
 ## Contributing
 
@@ -287,7 +406,7 @@ npm run validate
 
 It formats the code, then runs the linter, type check, Knip and the tests. Commit whatever the formatter changed, then open a pull request. CI runs `npm run check`, the same list without rewriting files.
 
-Please add a test for every change in behaviour: rule cases go in `test/rules.test.ts` or `test/options.test.ts`, and helper tests in `test/unit/`.
+Please add a test for every change in behaviour: rule cases go in the files under `test/`: what must be reported in `gaps.test.ts` or `evasion.test.ts`, and what must stay accepted in `legitimate.test.ts`, and helper tests in `test/unit/`.
 
 ## Licence
 

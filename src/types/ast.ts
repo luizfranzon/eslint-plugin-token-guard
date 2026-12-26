@@ -10,6 +10,8 @@ export interface AstNode {
   value?: unknown;
   key?: AstNode;
   computed?: boolean;
+  kind?: string;
+  source?: AstNode;
   object?: AstNode;
   property?: AstNode;
   callee?: AstNode;
@@ -24,4 +26,10 @@ export interface AstNode {
   expressions?: AstNode[];
   quasis?: AstNode[];
   properties?: AstNode[];
+  elements?: Array<AstNode | null>;
+  id?: AstNode;
+  children?: AstNode[];
+  range?: [number, number];
+  openingElement?: AstNode;
+  init?: AstNode;
 }
