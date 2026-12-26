@@ -1,0 +1,23 @@
+:root {
+  --color-text: #1c1b1f;
+  --color-primary: #3b4cca;
+  --color-surface: #ffffff;
+  --color-border: #1c1b1f1f;
+  --color-red: #b3261e;
+  --channels-primary: 233 57% 51%;
+  --shadow-color: #00000033;
+  --shadow-card: 0 1px 2px #00000033;
+  --space-4: 1rem;
+  --width-page: 72rem;
+  --border-width: 1px;
+  --text-body: 1rem;
+  --text-title: 2rem;
+  --scale-ratio: 1.25;
+  --font-body: 'Inter', sans-serif;
+  --weight-bold: 700;
+  --duration-fast: 150ms;
+  --layer-dialog: 100;
+  --opacity-disabled: 0.4;
+  --hover-brightness: 1.1;
+  --press-scale: 0.98;
+}

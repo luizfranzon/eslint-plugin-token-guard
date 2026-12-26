@@ -3,8 +3,7 @@ import { MessageId, NodeType, StyleName } from '../constants/enums.js';
 import { CSS_MESSAGES } from '../constants/messages.js';
 import { LITERAL_VALUE_SCHEMA } from '../constants/schemas.js';
 import { findCssValues, type CssFinding } from '../helpers/css-source.js';
-import { createState, type CheckState } from '../helpers/literal-checks.js';
-import { findUnknownTokens } from '../helpers/known-tokens.js';
+import { createState, findUnknownIn, type CheckState } from '../helpers/literal-checks.js';
 import { report } from '../helpers/report.js';
 import { isTokenFile } from '../helpers/settings.js';
 import { suggestToken } from '../helpers/token-index.js';
@@ -24,7 +23,7 @@ function reportFinding(state: CheckState, offset: number, finding: CssFinding): 
     end: source.getLocFromIndex(offset + end),
   };
   const template = state.options.messages[messageId] ?? CSS_MESSAGES[messageId];
-  const suggestion = suggestToken(state.tokens, value);
+  const suggestion = suggestToken(state.getTokens(), value);
   report(state.context, { loc, messageId, template, value, suggestion });
 }
 
@@ -32,8 +31,7 @@ function checkCss(state: CheckState, css: string, offset: number): void {
   const findings = findCssValues(css, state.options);
   for (const finding of findings) reportFinding(state, offset, finding);
 
-  const unknown = state.known ? findUnknownTokens(css, state.known) : [];
-  for (const { name, start, end } of unknown) {
+  for (const { name, start, end } of findUnknownIn(state, css)) {
     reportFinding(state, offset, { messageId: MessageId.UnknownToken, value: name, start, end });
   }
 }

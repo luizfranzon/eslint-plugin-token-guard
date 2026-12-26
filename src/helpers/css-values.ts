@@ -1,17 +1,26 @@
 import {
   COLOR_PROPERTY,
   CSS_WORD,
-  DATA_URL,
+  FONT_SLANT,
+  FONT_VARIABLE,
   FRACTIONAL_FACTOR,
   FRACTIONAL_VIEWPORT,
+  GENERIC_FAMILY,
   LARGE_FRACTION,
-  NAMED_PAINT,
+  MASK_PROPERTY,
+  MATRIX,
   NEUTRAL_AMOUNT,
   OPAQUE_CSS,
+  PAINT_FUNCTION,
+  PAINTED_BY_FUNCTION,
   RECOLOR_FILTER,
   SCALE_FUNCTION,
+  SCALED_TOKEN,
   STRICT_FONT_PROPERTY,
   SYSTEM_COLORS,
+  TIME,
+  TIMED_SHORTHAND,
+  TOKEN_FALLBACK,
   TOKEN_ROLES,
 } from '../constants/css.js';
 import {
@@ -23,22 +32,31 @@ import {
   DurationName,
 } from '../constants/enums.js';
 import { NAMED_COLORS } from '../constants/named-values.js';
-import { ALLOWED_VALUE, COLOR_FUNCTION, COLOR_MIX, HEX_COLOR, PERCENTAGE } from '../constants/patterns.js';
+import { ALPHA_STEP } from '../constants/defaults.js';
+import {
+  ALLOWED_VALUE,
+  COLOR_MIX,
+  HARMLESS_VALUE,
+  LIST_COMMA,
+  PERCENTAGE,
+  TOKEN_USE,
+} from '../constants/patterns.js';
 import { isEnumValue } from '../utils/enum.js';
-import { decodeUri, normalizeValue } from '../utils/text.js';
+import { normalizeValue } from '../utils/text.js';
+import { findImageColors, findLiteralColors } from './data-urls.js';
 import type { DesignValue } from './design-values.js';
 import type { ResolvedOptions } from './options.js';
+import { findLiteralSize } from './sizes.js';
+import { isTokenExpression, stripTokenColors } from './token-expressions.js';
 
 export interface Declaration {
   property: string;
   value: string;
   /** Inside `@media (forced-colors: …)`, where system colours are the point. */
   forcedColors: boolean;
-  /** Inside `@keyframes`, where any opacity is a step of an animation. */
+  /** Inside `@keyframes`, where any opacity or scale is a step of an animation. */
   keyframes: boolean;
 }
-
-const MIX_STEP = 5;
 
 type Check = (declaration: Declaration, options: ResolvedOptions) => DesignValue | undefined;
 
@@ -46,50 +64,38 @@ function found(messageId: MessageId, value: string | undefined): DesignValue | u
   return value === undefined ? undefined : { messageId, value };
 }
 
-function findLiteralColor(text: string): string | undefined {
-  const match = HEX_COLOR.exec(text) ?? COLOR_FUNCTION.exec(text);
-  return match?.[0];
+const isColorName = (word: string) => NAMED_COLORS.has(word.toLowerCase());
+
+/** The colours `property` paints with, written as bare words. */
+export function findColorWords(property: string, value: string, isColor = isColorName): string[] {
+  const paints = PAINTED_BY_FUNCTION.test(property)
+    ? PAINT_FUNCTION.test(value)
+    : COLOR_PROPERTY.test(property);
+  if (!paints) return [];
+  const words = value.replace(OPAQUE_CSS, ' ').match(CSS_WORD) ?? [];
+  return words.filter((word) => isColor(word));
 }
 
-function findColorWord(declaration: Declaration, text: string): string | undefined {
-  if (!COLOR_PROPERTY.test(declaration.property)) return undefined;
+const checkColor: Check = ({ property, value, forcedColors }, options) => {
+  if (MASK_PROPERTY.test(property)) return undefined;
 
-  const words = text.match(CSS_WORD) ?? [];
-  return words.find((word) => {
-    const lower = word.toLowerCase();
-    if (NAMED_COLORS.has(lower)) return true;
-    return !declaration.forcedColors && SYSTEM_COLORS.has(lower);
-  });
-}
-
-/** `url("data:image/svg+xml,…fill='%23f00'")` paints with a literal the CSS never shows. */
-function findEmbeddedColor(value: string): string | undefined {
-  const [, , url] = DATA_URL.exec(value) ?? [];
-  if (!url) return undefined;
-
-  const decoded = decodeUri(url);
-  const literal = findLiteralColor(decoded);
-  if (literal) return literal;
-
-  const paints = Array.from(decoded.matchAll(NAMED_PAINT), (match) => match[1] ?? '');
-  return paints.find((paint) => NAMED_COLORS.has(paint.toLowerCase()));
-}
-
-const checkColor: Check = (declaration) => {
-  const text = declaration.value.replace(OPAQUE_CSS, ' ');
-  const color =
-    findLiteralColor(text) ?? findColorWord(declaration, text) ?? findEmbeddedColor(declaration.value);
-  return found(MessageId.Color, color);
+  const text = stripTokenColors(value).replace(OPAQUE_CSS, ' ');
+  const isColor = (word: string) =>
+    isColorName(word) || (!forcedColors && SYSTEM_COLORS.has(word.toLowerCase()));
+  const colors = [
+    ...findLiteralColors(text),
+    ...findColorWords(property, value, isColor),
+    ...findImageColors(value),
+  ];
+  return found(
+    MessageId.Color,
+    colors.find((color) => !options.allowed.has(normalizeValue(color))),
+  );
 };
 
-const checkSize: Check = (declaration, options) => {
-  if (!options.sizePattern) return undefined;
-
-  const text = declaration.value.replace(OPAQUE_CSS, ' ');
-  const sizes = new RegExp(options.sizePattern, 'gi');
-  const matches = text.match(sizes) ?? [];
-  const size = matches.find((match) => Number.parseFloat(match) !== 0);
-  return found(MessageId.Size, size);
+const checkSize: Check = ({ value }, options) => {
+  const text = value.replace(OPAQUE_CSS, ' ');
+  return found(MessageId.Size, findLiteralSize(text, options));
 };
 
 /** `color-mix(…, 37%, …)` invents a shade; round steps such as 10% or 50% are a usual hover or tint. */
@@ -97,19 +103,60 @@ const checkMixAmount: Check = ({ value }) => {
   if (!COLOR_MIX.test(value)) return undefined;
 
   const amounts = Array.from(value.matchAll(PERCENTAGE));
-  const odd = amounts.find(([, amount]) => Number(amount) % MIX_STEP !== 0);
+  const odd = amounts.find(([, amount]) => Number(amount) % ALPHA_STEP !== 0);
   return found(MessageId.Derived, odd?.[0]);
 };
 
+/** `var(--x, 700)`: the literal a token falls back to. */
+export function findLiteralFallback(value: string): string | undefined {
+  const fallbacks = Array.from(value.matchAll(TOKEN_FALLBACK), (match) => (match[1] ?? '').trim());
+  return fallbacks.find((fallback) => {
+    const [first = ''] = fallback.split(',');
+    const isKeyword = ALLOWED_VALUE.test(fallback) || HARMLESS_VALUE.test(fallback);
+    return !isKeyword && !GENERIC_FAMILY.test(first.trim());
+  });
+}
+
 /** Properties that only take a token or a keyword. */
 function strictCheck(messageId: MessageId, applies: (property: string) => boolean): Check {
+  // twice a duration token is a usual delay; twice a font size is a size of its own
+  const multiples = messageId === MessageId.Duration;
+  const isAccepted = (item: string) => {
+    const text = item.trim();
+    const isKeyword = ALLOWED_VALUE.test(text) || NEUTRAL_AMOUNT.test(text) || HARMLESS_VALUE.test(text);
+    return isKeyword || isTokenExpression(text, { multiples });
+  };
   return ({ property, value }) => {
     if (!applies(property)) return undefined;
-    const text = value.trim();
-    const isKeyword = ALLOWED_VALUE.test(text) || NEUTRAL_AMOUNT.test(text);
-    return isKeyword ? undefined : found(messageId, property);
+    const fallback = findLiteralFallback(value);
+    if (fallback !== undefined) return found(messageId, fallback);
+    const text = property === CssProperty.Font ? value.replace(FONT_SLANT, '') : value;
+    if (isAccepted(text)) return undefined;
+    return value.split(LIST_COMMA).every(isAccepted) ? undefined : found(messageId, property);
   };
 }
+
+const isPlainFontWord = (word: string) => GENERIC_FAMILY.test(word) || /^(?:italic|oblique)$/i.test(word);
+
+/** The family in `font: var(--text-body) / 1.5 Lobster` or `--title-font: Lobster`. */
+const checkFamily: Check = ({ property, value }) => {
+  if (property !== CssProperty.Font && !FONT_VARIABLE.test(property)) return undefined;
+
+  const text = value.replace(TOKEN_USE, ' ').trim();
+  const [first = ''] = text.split(',');
+  const words = first.match(/"[^"]*"|'[^']*'|(?<![\w.-])[a-z][\w-]*/gi) ?? [];
+  return found(MessageId.Font, /[([]/.test(first) ? undefined : words.find((word) => !isPlainFontWord(word)));
+};
+
+/** The time in `transition: color 237ms`. */
+const checkShorthandTime: Check = ({ property, value }) => {
+  if (!TIMED_SHORTHAND.test(property)) return undefined;
+  const times = value.replace(TOKEN_USE, ' ').match(TIME) ?? [];
+  return found(
+    MessageId.Duration,
+    times.find((time) => !HARMLESS_VALUE.test(time)),
+  );
+};
 
 const isFont = (property: string) => STRICT_FONT_PROPERTY.test(property);
 const isShadow = (property: string) => isEnumValue(ShadowName, property);
@@ -117,7 +164,8 @@ const isLayer = (property: string) => isEnumValue(ZIndexName, property);
 const isTiming = (property: string) => isEnumValue(DurationName, property);
 
 const checkTokenMath: Check = ({ value }) => {
-  const match = FRACTIONAL_FACTOR.exec(value);
+  if (!SCALED_TOKEN.test(value)) return undefined;
+  const match = FRACTIONAL_FACTOR.exec(stripTokenColors(value));
   return found(MessageId.TokenMath, match?.[0]);
 };
 
@@ -134,8 +182,13 @@ const checkRecolor: Check = ({ property, value, keyframes }) => {
   return isFaded ? found(MessageId.Derived, `${property}: ${value}`) : undefined;
 };
 
-const checkScale: Check = ({ property, value }) => {
-  if (property === CssProperty.Transform) return found(MessageId.Scale, SCALE_FUNCTION.exec(value)?.[0]);
+const checkScale: Check = ({ property, value, keyframes }) => {
+  if (keyframes) return undefined;
+  if (property === CssProperty.Transform) {
+    const [matrix, x, y] = MATRIX.exec(value) ?? [];
+    const isResized = [x, y].some((amount) => Math.abs(Number(amount ?? 1)) !== 1);
+    return found(MessageId.Scale, SCALE_FUNCTION.exec(value)?.[0] ?? (isResized ? matrix : undefined));
+  }
 
   const isResize = property === CssProperty.Zoom || property === CssProperty.Scale;
   const isNeutral = NEUTRAL_AMOUNT.test(value.trim());
@@ -156,9 +209,11 @@ const CHECK_GROUPS: Array<Array<{ category: Category; check: Check }>> = [
   ],
   [
     { category: Category.Font, check: strictCheck(MessageId.Font, isFont) },
+    { category: Category.Font, check: checkFamily },
     { category: Category.Shadow, check: strictCheck(MessageId.Shadow, isShadow) },
     { category: Category.ZIndex, check: strictCheck(MessageId.ZIndex, isLayer) },
     { category: Category.Duration, check: strictCheck(MessageId.Duration, isTiming) },
+    { category: Category.Duration, check: checkShorthandTime },
     { category: Category.Size, check: checkSize },
   ],
   [

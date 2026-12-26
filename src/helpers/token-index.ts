@@ -26,23 +26,35 @@ export function readCached(path: string): string {
   return source;
 }
 
+/** Keeps what was worked out from the token files until their text changes. */
+export function cacheBySource<Result>(build: (source: string) => Result): (paths: string[]) => Result {
+  const results = new Map<string, { source: string; result: Result }>();
+  return (paths) => {
+    const key = paths.join('\n');
+    const source = paths.map(readCached).join('\n');
+    const known = results.get(key);
+    if (known?.source === source) return known.result;
+
+    const result = build(source);
+    results.set(key, { source, result });
+    return result;
+  };
+}
+
 function indexTokens(source: string): TokenIndex {
   const index: TokenIndex = new Map();
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '');
 
   for (const [, name = '', value = ''] of code.matchAll(TOKEN_DECLARATION)) {
     const key = normalizeValue(value);
-    const names = index.get(key) ?? [];
-    index.set(key, [...names, name]);
+    const names = index.get(key);
+    if (names) names.push(name);
+    else index.set(key, [name]);
   }
   return index;
 }
 
-export function loadTokenIndex(paths: string[]): TokenIndex {
-  const sources = paths.map(readCached);
-  const source = sources.join('\n');
-  return indexTokens(source);
-}
+export const loadTokenIndex = cacheBySource(indexTokens);
 
 export function suggestToken(index: TokenIndex, value: string): string {
   const key = normalizeValue(value);

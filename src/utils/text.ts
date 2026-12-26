@@ -1,3 +1,5 @@
+import { CSS_ESCAPE } from '../constants/css.js';
+
 const SHORT_HEX = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/;
 const REGEXP_SYMBOLS = /[.*+?^${}()|[\]\\]/g;
 
@@ -26,6 +28,15 @@ export function decodeUri(value: string): string {
   } catch {
     return value;
   }
+}
+
+/** Turns `\74 omato` into `tomato`. Quotes stay escaped, so that strings keep their limits. */
+export function decodeCssEscapes(value: string): string {
+  return value.replace(CSS_ESCAPE, (escape, digits: string) => {
+    const code = Number.parseInt(digits, 16);
+    const isReadable = code > 0x20 && code < 0x7f && code !== 0x22 && code !== 0x27 && code !== 0x5c;
+    return isReadable ? String.fromCharCode(code) : escape;
+  });
 }
 
 export function escapeRegExp(text: string): string {

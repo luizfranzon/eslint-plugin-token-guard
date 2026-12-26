@@ -23,6 +23,11 @@ Also reported:
 const s = el.style; s.color = x; // and const { style } = el
 el['sty' + 'le'].color = x;
 el.animate([{ opacity: 0 }], 200);
+function paint(s) { s.color = x; } paint(el.style); // or a parameter typed CSSStyleDeclaration
+(el.style as any).color = x; // types do not hide a write
+Reflect.set(el.style, 'color', x);
+$(el).css('color', x);
+createElement('p', { style: { display: x } }); // and cloneElement
 el.attributeStyleMap.set('margin', x);
 sheet.insertRule(css); // and replaceSync
 document.createElement('style');
@@ -38,5 +43,5 @@ const a = <p {...{ style: 'margin: 0' }} />;
 
 | Option | Meaning |
 | --- | --- |
-| `allowCssVariables` | On by default. Accepts `style` that only sets custom properties (`style={{ '--progress': value }}`, `style="--x: 1"`, `el.style.setProperty('--x', value)`) and script writes of a token (`el.style.color = 'var(--color-text)'`). A literal value in them, such as `--brand: tomato`, is still reported: only runtime values, tokens and plain numbers or percentages pass |
+| `allowCssVariables` | On by default. Accepts `style` that only sets custom properties (`style={{ '--progress': value }}`, `style="--x: 1"`, `el.style.setProperty('--x', value)`) and script writes of a token (`el.style.color = 'var(--color-text)'`). A literal value in them, such as `--brand: tomato`, is still reported: only runtime values, tokens, whole multiples of a token (`calc(var(--space-4) * 2)`) and plain numbers or percentages pass. The object may have a type (`{ '--x': value } as CSSProperties`) or come from a `const` used only as an attribute |
 | `messages` | Replace a message, by id: `inlineAttribute`, `inlineScript`, `inlineMarkup`. Placeholder: `{{tokensFiles}}` |

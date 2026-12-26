@@ -1,11 +1,13 @@
-import postcss, { type AtRule, type ChildNode, type Declaration as CssDeclaration, type Rule } from 'postcss';
-import { REMOTE_IMPORT } from '../constants/css.js';
+import type { AtRule, ChildNode, Declaration as CssDeclaration, Root, Rule } from 'postcss';
+import { LONE_TOKEN, REMOTE_IMPORT } from '../constants/css.js';
 import { AtRuleName, Category, CssProperty, MessageId } from '../constants/enums.js';
-import { normalizeValue } from '../utils/text.js';
+import { parseCss } from '../parser/parse-css.js';
+import { decodeCssEscapes, normalizeValue } from '../utils/text.js';
 import { stripAllowedBreakpoints } from './breakpoints.js';
 import { checkDeclaration, type Declaration } from './css-values.js';
-import type { DesignValue } from './design-values.js';
+import { findDesignValues, type DesignValue } from './design-values.js';
 import type { ResolvedOptions } from './options.js';
+import { findUtilityValues } from './utility-classes.js';
 
 export interface CssFinding extends DesignValue {
   /** Offsets inside the CSS text. */
@@ -14,6 +16,7 @@ export interface CssFinding extends DesignValue {
 }
 
 const FORCED_COLORS = /forced-colors/i;
+const QUERIES: string[] = [AtRuleName.Media, AtRuleName.Container, AtRuleName.CustomMedia];
 const BACKGROUNDS: string[] = [CssProperty.Background, CssProperty.BackgroundColor];
 
 function locate(node: ChildNode, value: DesignValue): CssFinding {
@@ -35,12 +38,12 @@ function findAtRules(node: ChildNode): AtRule[] {
 
 function describe(node: CssDeclaration): Declaration {
   const atRules = findAtRules(node);
-  const written = node.prop.startsWith('--') ? node.prop : node.prop.toLowerCase();
+  const written = node.prop.startsWith('--') ? node.prop : decodeCssEscapes(node.prop).toLowerCase();
   // the initial value of `@property` may be a colour, so it is read as one
   const property = written === CssProperty.InitialValue ? CssProperty.Color : written;
   return {
     property,
-    value: node.value,
+    value: decodeCssEscapes(node.value),
     forcedColors: atRules.some((atRule) => FORCED_COLORS.test(atRule.params)),
     keyframes: atRules.some((atRule) => atRule.name.endsWith(AtRuleName.Keyframes)),
   };
@@ -74,11 +77,15 @@ function checkAtRule(node: AtRule, options: ResolvedOptions): CssFinding[] {
     const isReported = url !== undefined && options.check[Category.Font];
     return isReported ? [locate(node, { messageId: MessageId.RemoteImport, value: node.params })] : [];
   }
-  const isQuery = node.name === AtRuleName.Media || node.name === AtRuleName.Container;
-  if (!isQuery || !options.check[Category.Breakpoint] || !options.sizePattern) return [];
+  if (node.name === AtRuleName.Apply) {
+    const found = [...findDesignValues(node.params, options), ...findUtilityValues(node.params, options)];
+    return found.map((value) => locate(node, value));
+  }
+  const isQuery = QUERIES.includes(node.name);
+  if (!isQuery || !options.check[Category.Breakpoint] || !options.sizePatterns) return [];
 
   const params = stripAllowedBreakpoints(node.params, options.breakpoints);
-  const size = options.sizePattern.exec(params)?.[0];
+  const size = options.sizePatterns.first.exec(params)?.[0];
   if (size === undefined || options.allowed.has(normalizeValue(size))) return [];
   return [locate(node, { messageId: MessageId.Breakpoint, value: size })];
 }
@@ -92,14 +99,14 @@ function checkRule(rule: Rule, options: ResolvedOptions): CssFinding[] {
   const background = declarations.find((node) => BACKGROUNDS.includes(node.prop.toLowerCase()));
   if (!text || !background) return [];
 
-  const value = normalizeValue(text.value);
-  const isSame = value.startsWith('var(') && value === normalizeValue(background.value);
+  const token = LONE_TOKEN.exec(text.value)?.[1];
+  const isSame = token !== undefined && token === LONE_TOKEN.exec(background.value)?.[1];
   return isSame ? [locate(text, { messageId: MessageId.SameColor, value: text.value })] : [];
 }
 
-function parse(css: string): postcss.Root | undefined {
+function parse(css: string): Root | undefined {
   try {
-    return postcss.parse(css);
+    return parseCss(css);
   } catch {
     // the CSS language or the framework compiler reports syntax errors
     return undefined;

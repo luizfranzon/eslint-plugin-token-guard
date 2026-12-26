@@ -1,80 +1,153 @@
 import type { Rule } from 'eslint';
 import {
+  ElementFactory,
   GlobalName,
   NodeType,
   SetAttributeMethod,
   StyleMapMethod,
   StyleName,
+  StyleSetter,
   StylesheetMethod,
   StyleWriteMethod,
 } from '../constants/enums.js';
+import { JQUERY_NAME } from '../constants/patterns.js';
 import type { AstNode } from '../types/ast.js';
 import { isEnumValue } from '../utils/enum.js';
 import { getIdentifierName, getMemberName, getPropertyName, isNodeType } from '../utils/nodes.js';
-import { foldString, resolveMemberName } from './constant-folding.js';
+import {
+  findReferences,
+  foldString,
+  isSame,
+  resolveMemberName,
+  resolveValue,
+  unwrapType,
+} from './constant-folding.js';
+import { isCssVariableObject } from './css-variables.js';
 
 function isAssignmentTarget(node: AstNode): boolean {
-  const parent = node.parent;
-  if (isNodeType(parent, NodeType.UpdateExpression)) return true;
+  const { parent } = node;
+  if (isNodeType(parent, NodeType.UpdateExpression) || isNodeType(parent, NodeType.ArrayPattern)) return true;
+  if (isNodeType(parent, NodeType.Property) && isNodeType(parent?.parent, NodeType.ObjectPattern))
+    return true;
   return isNodeType(parent, NodeType.AssignmentExpression) && parent?.left === node;
 }
 
-function isObjectAssignTarget(node: AstNode): boolean {
+/** The first argument of `Object.assign` or `Reflect.set`. */
+function isWrittenArgument(node: AstNode): boolean {
   const call = node.parent;
   if (!isNodeType(call, NodeType.CallExpression) || call?.arguments?.[0] !== node) return false;
 
   const owner = getIdentifierName(call.callee?.object);
   const method = getMemberName(call.callee);
-  return owner === GlobalName.Object && method === GlobalName.Assign;
+  if (owner === GlobalName.Reflect) return method === StyleMapMethod.Set;
+  const isWriter = method === GlobalName.Assign || method === GlobalName.DefineProperty;
+  return owner === GlobalName.Object && isWriter;
 }
 
-function isStyleWriteCall(member: AstNode): boolean {
-  const isCalled = isNodeType(member.parent, NodeType.CallExpression) && member.parent?.callee === member;
-  const method = getMemberName(member);
-  return isCalled && isEnumValue(StyleWriteMethod, method);
+const INDIRECT_CALLS: ReadonlySet<string | undefined> = new Set(['call', 'apply']);
+
+function isStyleWriteCall(context: Rule.RuleContext, member: AstNode): boolean {
+  const method = resolveMemberName(context, member);
+  if (!isEnumValue(StyleWriteMethod, method)) return false;
+
+  // `style.setProperty.call(style, …)`
+  const { parent } = member;
+  const isIndirect = INDIRECT_CALLS.has(getMemberName(parent)) && parent?.object === member;
+  const called = isIndirect ? parent : member;
+  return isNodeType(called?.parent, NodeType.CallExpression) && called?.parent?.callee === called;
 }
 
 /** Walks up `el.style.a.b` to see whether the chain is written to, not merely read. */
-function isWritten(node: AstNode): boolean {
-  if (isAssignmentTarget(node) || isObjectAssignTarget(node)) return true;
+function isWritten(context: Rule.RuleContext, node: AstNode): boolean {
+  if (isAssignmentTarget(node) || isWrittenArgument(node)) return true;
 
-  const parent = node.parent;
-  if (!parent || !isNodeType(parent, NodeType.MemberExpression) || parent.object !== node) return false;
-  return isStyleWriteCall(parent) || isWritten(parent);
+  const { parent } = node;
+  if (!parent) return false;
+  if (unwrapType(parent) !== parent) return isWritten(context, parent);
+  if (!isNodeType(parent, NodeType.MemberExpression) || parent.object !== node) return false;
+  return isStyleWriteCall(context, parent) || isWritten(context, parent);
 }
 
 export function isStyleMemberWrite(context: Rule.RuleContext, member: AstNode): boolean {
   const name = resolveMemberName(context, member);
-  return name === StyleName.Style && isWritten(member);
+  return name === StyleName.Style && isWritten(context, member);
 }
 
-/** True when `const s = el.style` or `const { style } = el` creates an alias of a style object. */
-function aliasesStyle(context: Rule.RuleContext, declarator: AstNode): boolean {
+/** The names `const s = el.style` or `const { style: s } = el` give to a style object. */
+function findAliases(context: Rule.RuleContext, declarator: AstNode): AstNode[] {
   const { id, init } = declarator;
-  if (isNodeType(id, NodeType.Identifier)) return resolveMemberName(context, init) === StyleName.Style;
-  if (!isNodeType(id, NodeType.ObjectPattern)) return false;
+  if (isNodeType(id, NodeType.Identifier) && id) return isStyleObject(context, init) ? [id] : [];
+  if (!isNodeType(id, NodeType.ObjectPattern)) return [];
 
   const properties = id?.properties ?? [];
-  return properties.some((property) => getPropertyName(property) === StyleName.Style);
+  const styles = properties.filter((property) => getPropertyName(property) === StyleName.Style);
+  const names = styles.map((property) => property.value as AstNode | undefined);
+  return names.filter((name) => name !== undefined).filter((name) => isNodeType(name, NodeType.Identifier));
+}
+
+function isStyleObject(context: Rule.RuleContext, node: AstNode | undefined): boolean {
+  return resolveMemberName(context, unwrapType(node)) === StyleName.Style;
+}
+
+function findWrites(context: Rule.RuleContext, alias: AstNode): AstNode[] {
+  const references = findReferences(context, alias);
+  const uses = references.map((reference) => reference.identifier as unknown as AstNode);
+  // giving the name a value is not a write to the style
+  return uses.filter((use) => !isAssignmentTarget(use) && isWritten(context, use));
 }
 
 /** Uses of a style alias that write through it. */
 export function findAliasWrites(context: Rule.RuleContext, declarator: AstNode): AstNode[] {
-  if (!aliasesStyle(context, declarator)) return [];
+  const aliases = findAliases(context, declarator);
+  return aliases.flatMap((alias) => findWrites(context, alias));
+}
 
-  const target = declarator as unknown as Rule.Node;
-  const declared = context.sourceCode.getDeclaredVariables(target);
-  const isPlain = isNodeType(declarator.id, NodeType.Identifier);
-  const aliases = isPlain ? declared : declared.filter((variable) => variable.name === StyleName.Style);
+/** The same for `let s; s = el.style;`. */
+export function findAssignedAliasWrites(context: Rule.RuleContext, assignment: AstNode): AstNode[] {
+  const { left, right } = assignment;
+  if (!left || !isNodeType(left, NodeType.Identifier) || !isStyleObject(context, right)) return [];
+  return findWrites(context, left);
+}
 
-  const references = aliases.flatMap((variable) => variable.references);
-  const uses = references.map((reference) => reference.identifier as unknown as AstNode);
-  return uses.filter((use) => use.parent !== declarator && isWritten(use));
+function isStyleType(parameter: AstNode): boolean {
+  const type = parameter.typeAnnotation?.typeAnnotation;
+  return getIdentifierName(type?.typeName) === GlobalName.StyleDeclaration;
+}
+
+/** The arguments of every call to a function by its name. */
+function findCallArguments(context: Rule.RuleContext, written: AstNode): AstNode[][] {
+  const name = written.id ?? (written.parent?.init === written ? written.parent?.id : undefined);
+  if (!name || !isNodeType(name, NodeType.Identifier)) return [];
+  const uses = findReferences(context, name).map((use) => use.identifier as unknown as AstNode);
+  const calls = uses.filter((use) => use.parent?.callee === use);
+  return calls.map((use) => use.parent?.arguments ?? []);
+}
+
+/** Writes through a parameter typed as the style of an element, or given one: `paint(el.style)`. */
+export function findParameterWrites(context: Rule.RuleContext, written: AstNode): AstNode[] {
+  const parameters = written.params ?? [];
+  if (parameters.length === 0) return [];
+
+  const calls = findCallArguments(context, written);
+  const styles = parameters.filter((parameter, index) => {
+    if (!isNodeType(parameter, NodeType.Identifier)) return false;
+    return isStyleType(parameter) || calls.some((given) => isStyleObject(context, given[index]));
+  });
+  if (styles.length === 0) return [];
+
+  const variables = context.sourceCode.getDeclaredVariables(written as unknown as Rule.Node);
+  const held = variables.filter(({ identifiers }) =>
+    identifiers.some((name) => styles.some((parameter) => isSame(name, parameter))),
+  );
+  const uses = held
+    .flatMap(({ references }) => references)
+    .map((use) => use.identifier as unknown as AstNode);
+  return uses.filter((use) => !isAssignmentTarget(use) && isWritten(context, use));
 }
 
 /** The name and value of `setAttribute(name, value)` or `setAttributeNS(namespace, name, value)`. */
-export function getSetAttributeArguments(call: AstNode): [AstNode?, AstNode?] {
-  const method = getMemberName(call.callee);
+export function getSetAttributeArguments(context: Rule.RuleContext, call: AstNode): [AstNode?, AstNode?] {
+  const method = resolveMemberName(context, call.callee);
   if (!isEnumValue(SetAttributeMethod, method)) return [];
 
   const position = method === SetAttributeMethod.SetAttributeNS ? 1 : 0;
@@ -83,8 +156,8 @@ export function getSetAttributeArguments(call: AstNode): [AstNode?, AstNode?] {
 }
 
 function isStyleAttributeCall(context: Rule.RuleContext, call: AstNode): boolean {
-  const [name] = getSetAttributeArguments(call);
-  return foldString(context, name) === StyleName.Style;
+  const [name] = getSetAttributeArguments(context, call);
+  return foldString(context, name)?.toLowerCase() === StyleName.Style;
 }
 
 /** `insertRule` and `replaceSync` put CSS into a stylesheet from a script. */
@@ -100,14 +173,37 @@ function isStyleMapCall(call: AstNode): boolean {
   return owner === StyleName.AttributeStyleMap && isEnumValue(StyleMapMethod, method);
 }
 
-/** `el.animate({ … })` or `el.animate([…])`, the web animations API. */
-function isAnimationCall(call: AstNode): boolean {
-  const method = getMemberName(call.callee);
-  if (method !== StyleName.Animate) return false;
+function isStructure(context: Rule.RuleContext, node: AstNode | undefined): boolean {
+  const value = resolveValue(context, node);
+  return isNodeType(value, NodeType.ObjectExpression) || isNodeType(value, NodeType.ArrayExpression);
+}
 
+/** `el.animate({ … })` or `el.animate([…])`, the web animations API. */
+function isAnimationCall(context: Rule.RuleContext, call: AstNode): boolean {
   const [keyframes] = call.arguments ?? [];
-  const isObject = isNodeType(keyframes, NodeType.ObjectExpression);
-  return isObject || isNodeType(keyframes, NodeType.ArrayExpression);
+  return getMemberName(call.callee) === StyleName.Animate && isStructure(context, keyframes);
+}
+
+/** `new KeyframeEffect(el, [{ … }], 200)`. */
+export function isKeyframeEffect(context: Rule.RuleContext, creation: AstNode): boolean {
+  const [, keyframes] = creation.arguments ?? [];
+  return getIdentifierName(creation.callee) === StyleName.KeyframeEffect && isStructure(context, keyframes);
+}
+
+function isJQueryObject(node: AstNode | undefined): boolean {
+  if (isNodeType(node, NodeType.CallExpression)) return isJQueryObject(node?.callee);
+  if (isNodeType(node, NodeType.MemberExpression)) return isJQueryObject(node?.object);
+  return JQUERY_NAME.test(getIdentifierName(node) ?? '');
+}
+
+/** `$(el).css('color', x)`, `$(el).css({ … })` and `$(el).attr('style', x)`; one name only reads. */
+function isJQueryWrite(context: Rule.RuleContext, call: AstNode): boolean {
+  const method = getMemberName(call.callee);
+  const [first, second] = call.arguments ?? [];
+  if (!isJQueryObject(call.callee?.object)) return false;
+  if (method === StyleSetter.Attr)
+    return second !== undefined && foldString(context, first) === StyleName.Style;
+  return method === StyleSetter.Css && (second !== undefined || isStructure(context, first));
 }
 
 function isStyleElementCreation(context: Rule.RuleContext, call: AstNode): boolean {
@@ -120,15 +216,47 @@ function isStyleElementCreation(context: Rule.RuleContext, call: AstNode): boole
 
 export function isStyleCall(context: Rule.RuleContext, call: AstNode): boolean {
   if (isStyleAttributeCall(context, call) || isStyleElementCreation(context, call)) return true;
-  return isStylesheetCall(call) || isStyleMapCall(call) || isAnimationCall(call);
+  if (isAnimationCall(context, call) || isJQueryWrite(context, call)) return true;
+  return isStylesheetCall(call) || isStyleMapCall(call);
+}
+
+/** Whether an object of props carries a `style` that does more than set custom properties. */
+function carriesStyle(
+  context: Rule.RuleContext,
+  props: AstNode | undefined,
+  allowsVariables: boolean,
+): boolean {
+  const written = unwrapType(props);
+  if (isNodeType(written, NodeType.ConditionalExpression)) {
+    const branches = [written?.consequent, written?.alternate];
+    return branches.some((branch) => carriesStyle(context, branch, allowsVariables));
+  }
+  if (isNodeType(written, NodeType.LogicalExpression)) {
+    const branches = [written?.left, written?.right];
+    return branches.some((branch) => carriesStyle(context, branch, allowsVariables));
+  }
+  const object = resolveValue(context, written);
+  if (!isNodeType(object, NodeType.ObjectExpression)) return false;
+  const properties = object?.properties ?? [];
+  return properties.some((property) => {
+    const name = property.computed ? foldString(context, property.key) : getPropertyName(property);
+    const isAllowed = allowsVariables && isCssVariableObject(context, property.value as AstNode | undefined);
+    return name === StyleName.Style && !isAllowed;
+  });
 }
 
 /** `<div {...{ style: '…' }}>` sets the attribute without writing it. */
-export function spreadsStyle(context: Rule.RuleContext, spread: AstNode): boolean {
-  const properties = spread.argument?.properties ?? [];
-  return properties.some((property) => {
-    const written = property.computed ? undefined : getPropertyName(property);
-    const name = written ?? foldString(context, property.key);
-    return name === StyleName.Style;
-  });
+export function spreadsStyle(context: Rule.RuleContext, spread: AstNode, allowsVariables: boolean): boolean {
+  return carriesStyle(context, spread.argument, allowsVariables);
+}
+
+/** `createElement('p', { style: … })` and `cloneElement(child, { style: … })`. */
+export function createsStyledElement(
+  context: Rule.RuleContext,
+  call: AstNode,
+  allowsVariables: boolean,
+): boolean {
+  const name = getMemberName(call.callee) ?? getIdentifierName(call.callee);
+  if (!isEnumValue(ElementFactory, name)) return false;
+  return carriesStyle(context, call.arguments?.[1], allowsVariables);
 }

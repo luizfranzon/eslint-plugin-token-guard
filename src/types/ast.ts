@@ -32,4 +32,14 @@ export interface AstNode {
   range?: [number, number];
   openingElement?: AstNode;
   init?: AstNode;
+  tag?: AstNode;
+  body?: AstNode | AstNode[];
+  initializer?: AstNode;
+  attributes?: AstNode[];
+  discriminant?: AstNode;
+  params?: AstNode[];
+  async?: boolean;
+  generator?: boolean;
+  typeAnnotation?: AstNode;
+  typeName?: AstNode;
 }

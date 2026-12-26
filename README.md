@@ -82,6 +82,12 @@ const b = '0000ff'.padStart(7, '#'); // also concat(), slice(), replace(), +=, p
 const card = { padding: 10 + 3 }; // a bare number under a spacing or radius name
 import palette from './palette.json'; // a JSON file holding design values
 
+const c = '#' + (dark ? '000000' : 'ffffff');
+const border = 'thin solid tomato';
+styled.div`color: tomato;`;
+<p className="shadow-[0_0_0_#ff0000]" />;
+function Badge({ color = 'tomato' }) {}
+
 const s = el.style;
 s.color = x; // alias of el.style
 el['sty' + 'le'].color = x;
@@ -267,8 +273,8 @@ Switch them with `check`.
 | `zIndex` | off | Literal stacking numbers | both |
 | `duration` | off | Literal timings | both |
 | `breakpoint` | off | Literal breakpoints | both |
-| `tokenMath` | off | A token times a fraction, fractional viewport units, `fr` above 12 | CSS |
-| `effects` | off | `hue-rotate`, `saturate`, `brightness`, `sepia`, partial `opacity`, `scale`, `zoom` | CSS |
+| `tokenMath` | off | A token times a fraction, fractional viewport and container units, `fr` above 12 | CSS |
+| `effects` | off | Colour filters such as `hue-rotate`, `brightness`, `contrast` and `invert`, partial `opacity`, `scale`, `zoom` | CSS |
 
 The `strict` preset turns all of them on.
 
@@ -277,7 +283,7 @@ The `strict` preset turns all of them on.
 | Option | Rules | Default | Use it when |
 | --- | --- | --- | --- |
 | `check` | both | see above | A category does not apply to your project, or you want one that is off |
-| `units` | both | `px`, `rem`, `em`, `pt`, `pc`, `cm`, `mm`, `in`, `Q`, `ch`, `ex` | You accept some units, for example `em` |
+| `units` | both | `px`, `rem`, `em`, `pt`, `pc`, `cm`, `mm`, `in`, `Q`, `ch`, `ex`, `cap`, `ic`, `rch`, `rex`, `rcap`, `ric` | You accept some units, for example `em` |
 | `allowValues` | both | none | A specific value is fine everywhere, such as a `1px` border |
 | `ignoreAttributes` | `no-literal-values` | none | An attribute or object key holds text that looks like a value |
 | `colorProps` | `no-literal-values` | none | Your components take colours through props |
@@ -374,6 +380,7 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 | `.css` files are not checked | The `css` preset is missing; see [CSS files](#css-files) |
 | `Key "languageOptions": Unexpected key "parser"` | The `css` preset and `@eslint/css` cover the same files; keep one, see [CSS files](#css-files) |
 | A variable set by another file or a library is reported as unknown | Only token files and the current file are read; list it in `externalVariables` |
+| A size in a sentence is reported | Text is told apart from CSS by a capital first letter (`'Lens 50mm'`); for lower-case text use `ignoreAttributes` or `allowValues` |
 | `65ch` is reported | `ch` counts as a fixed size; leave it out of `units` |
 | Data such as `{ color: 'red' }` is reported | A named colour under a colour name counts; add it to `allowValues` |
 | An option works in scripts but not in CSS | `no-literal-css` has its own options |
@@ -382,9 +389,11 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 
 - SCSS and Less are not checked.
 - Vue and Svelte templates and styles are not checked.
-- A named colour is caught when the name holding it talks about colour (`brandColor = 'tomato'`, `color: 'red'`); `const x = 'tomato'` passes.
-- Values are worked out only from what the source states: literals, `const` bindings, `let` built with `+=`, and string and array methods. Functions are not run and runtime data is not followed.
+- A named colour is caught where it is used as one (`brandColor = 'tomato'`, `border: 'thin solid tomato'`, `styled.div` templates); `const x = 'tomato'` passes until `x` reaches such a name.
+- Common colour names such as `green` often name a variant, so as a default value, in a palette or returned from a function they pass until the same file paints with them: `<circle fill={color} />` is reported, `<Chip color={color} />` is not. A class field such as `color = 'green'` always passes. `tomato` never does.
+- Values are worked out only from what the source states: literals, constants and their members, both sides of a choice, `let` built with `+=`, string and array methods, every value of a constant object read with an unknown key, and short functions of the same file. Functions from other files and runtime data are not followed.
 - Of the imports, only JSON files with a relative path are read: path aliases and other formats are not.
+- `font-family: var(--font-body), Lobster` passes: the second family only shows when the font of the token cannot. `Lobster, var(--font-body)` is reported.
 - SVG files are not read.
 - Unknown tokens are only found when a CSS token file is configured.
 
@@ -407,6 +416,8 @@ npm run validate
 It formats the code, then runs the linter, type check, Knip and the tests. Commit whatever the formatter changed, then open a pull request. CI runs `npm run check`, the same list without rewriting files.
 
 Please add a test for every change in behaviour: rule cases go in the files under `test/`: what must be reported in `gaps.test.ts` or `evasion.test.ts`, and what must stay accepted in `legitimate.test.ts`, and helper tests in `test/unit/`.
+
+`evasion-corpus.test.ts` and `false-positives.test.ts` hold larger sets of real cases. Their `gaps` lists are known failures, run with `it.fails`: when a change fixes one, its test fails until you move the case out of `gaps`.
 
 ## Licence
 

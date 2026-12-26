@@ -17,6 +17,13 @@ const NAMED_COLOR_LIST = `aliceblue antiquewhite aqua aquamarine azure beige bis
 
 export const NAMED_COLORS: ReadonlySet<string> = new Set(NAMED_COLOR_LIST.split(/\s+/));
 
+/** Colours that component libraries also use as the name of a variant. */
+export const VARIANT_COLORS: ReadonlySet<string> = new Set(
+  'red orange yellow lime green teal cyan blue indigo violet purple pink brown gray grey black white'.split(
+    ' ',
+  ),
+);
+
 /** Names that can only mean a font, so they are rejected wherever they appear alone. */
 export const DISTINCT_FONTS: ReadonlySet<string> = new Set([
   'arial',
