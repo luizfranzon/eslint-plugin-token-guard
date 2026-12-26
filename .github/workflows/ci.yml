@@ -32,3 +32,41 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: npm install
       - run: npm run check
+
+  # A merge into main publishes the version in package.json, once: when npm already has it, the job
+  # stops there. npm trusts this repository and this file name (ci.yml), so there is no token to keep.
+  publish:
+    name: Publish to npm
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Look for this version on npm
+        id: version
+        run: |
+          package=$(node -p "const p = require('./package.json'); p.name + '@' + p.version")
+          published=$(npm view "$package" version 2>/dev/null || true)
+          if [ -n "$published" ]; then
+            echo "$package is already on npm: nothing to publish" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            echo "Publishing $package" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # no install scripts: this job can publish, so dependencies run as little code as possible
+      - if: steps.version.outputs.new == 'true'
+        run: npm install --ignore-scripts
+      # prepublishOnly builds and runs every check again
+      - if: steps.version.outputs.new == 'true'
+        run: npm publish
