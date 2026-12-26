@@ -118,7 +118,7 @@ To turn the rule off everywhere:
 
 ## Quick start
 
-Requires ESLint 9 or later (flat config).
+Requires Node 22 or later and ESLint 9 or later (flat config).
 
 ```sh
 npm install --save-dev eslint eslint-plugin-token-guard
