@@ -10,6 +10,8 @@ export interface AstNode {
   value?: unknown;
   key?: AstNode;
   computed?: boolean;
+  kind?: string;
+  source?: AstNode;
   object?: AstNode;
   property?: AstNode;
   callee?: AstNode;

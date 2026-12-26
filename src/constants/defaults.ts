@@ -11,8 +11,9 @@ export const DEFAULT_CATEGORIES: Record<Category, boolean> = {
   [Category.TokenMath]: false,
   [Category.Effects]: false,
   [Category.TokenRole]: true,
+  [Category.UnknownToken]: true,
 };
 
-export const DEFAULT_UNITS = ['px', 'rem', 'em', 'pt'];
+export const DEFAULT_UNITS = ['px', 'rem', 'em', 'pt', 'pc', 'cm', 'mm', 'in', 'Q', 'ch', 'ex'];
 
 export const CSS_VARIABLE_PREFIX = '--';

@@ -55,3 +55,11 @@ A reference inside a sentence, such as `'Order #1234'`, is not read as a colour.
 ## Token suggestions
 
 When `settings['token-guard'].tokensFiles` points to files with `--name: value` declarations, a message names the tokens that hold the reported value. Values are compared as written: `16px` does not suggest a `1rem` token.
+
+## Also reported
+
+- A bare number under a spacing, radius, border width or letter spacing name: `{ padding: 13 }`. Width and height are left alone, since they often describe data.
+- Named colours in HTML attributes written in a string, and design values in CSS written in a string.
+- Values assembled with string methods, `+=`, `push` or `eval` of literals.
+- Design values in a JSON file imported by a relative path, unless that file is listed in `tokensFiles`.
+- `var(--name)` that neither a CSS token file nor the current file declares (`unknownToken`). Declare library variables in `settings['token-guard'].externalVariables`.

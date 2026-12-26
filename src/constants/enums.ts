@@ -42,6 +42,9 @@ export enum MessageId {
   Derived = 'derived',
   Scale = 'scale',
   RepeatedBr = 'repeatedBr',
+  UnknownToken = 'unknownToken',
+  FontFace = 'fontFace',
+  ImportedValue = 'importedValue',
 }
 
 export enum NodeType {
@@ -54,6 +57,8 @@ export enum NodeType {
   CallExpression = 'CallExpression',
   ConditionalExpression = 'ConditionalExpression',
   Identifier = 'Identifier',
+  ImportDeclaration = 'ImportDeclaration',
+  ImportExpression = 'ImportExpression',
   JSXAttribute = 'JSXAttribute',
   JSXElement = 'JSXElement',
   JSXEmptyExpression = 'JSXEmptyExpression',
@@ -144,11 +149,19 @@ export enum JoinMethod {
 }
 
 export enum Operator {
+  Assign = '=',
   Plus = '+',
+  Minus = '-',
+  Times = '*',
+  Divide = '/',
+  Remainder = '%',
+  Power = '**',
+  Append = '+=',
 }
 
 export enum VariableKind {
   Const = 'const',
+  Let = 'let',
 }
 
 export enum StyleWriteMethod {
@@ -167,6 +180,9 @@ export enum GlobalName {
   Hash = 'hash',
   String = 'String',
   Atob = 'atob',
+  Eval = 'eval',
+  Require = 'require',
+  Math = 'Math',
 }
 
 /** What `no-literal-values` can look for; each one is switched on or off through `check`. */
@@ -181,6 +197,7 @@ export enum Category {
   TokenMath = 'tokenMath',
   Effects = 'effects',
   TokenRole = 'tokenRole',
+  UnknownToken = 'unknownToken',
 }
 
 export enum ShadowName {
@@ -216,6 +233,8 @@ export enum ParserName {
 
 export enum CssProperty {
   Color = 'color',
+  InitialValue = 'initial-value',
+  FontFamily = 'font-family',
   Background = 'background',
   BackgroundColor = 'background-color',
   Filter = 'filter',
@@ -240,4 +259,50 @@ export enum Preset {
   React = 'react',
   Astro = 'astro',
   Css = 'css',
+}
+
+export enum StringMethod {
+  PadStart = 'padStart',
+  PadEnd = 'padEnd',
+  Concat = 'concat',
+  Slice = 'slice',
+  Substring = 'substring',
+  Replace = 'replace',
+  ReplaceAll = 'replaceAll',
+  Repeat = 'repeat',
+  ToUpperCase = 'toUpperCase',
+  ToLowerCase = 'toLowerCase',
+}
+
+export enum ArrayMethod {
+  Split = 'split',
+  Reverse = 'reverse',
+  Push = 'push',
+  Pop = 'pop',
+  Shift = 'shift',
+  Unshift = 'unshift',
+  Splice = 'splice',
+  Sort = 'sort',
+  Fill = 'fill',
+}
+
+export enum NumberFunction {
+  Number = 'Number',
+  ParseInt = 'parseInt',
+  ParseFloat = 'parseFloat',
+}
+
+export enum MathMethod {
+  Round = 'round',
+  Floor = 'floor',
+  Ceil = 'ceil',
+  Trunc = 'trunc',
+  Abs = 'abs',
+  Max = 'max',
+  Min = 'min',
+}
+
+export enum ScriptName {
+  InitialValue = 'initialValue',
+  RegisterProperty = 'registerProperty',
 }

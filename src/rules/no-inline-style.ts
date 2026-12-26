@@ -19,7 +19,7 @@ interface InlineCheck {
   messageId: InlineMessageId;
   isInline: (context: Rule.RuleContext, node: AstNode) => boolean;
   /** Returns true for writes that `allowCssVariables` accepts. */
-  isCssVariable?: (node: AstNode) => boolean;
+  isCssVariable?: (context: Rule.RuleContext, node: AstNode) => boolean;
 }
 
 function isStyleAttribute(_context: Rule.RuleContext, attribute: AstNode): boolean {
@@ -39,7 +39,8 @@ function isStyleMarkup(_context: Rule.RuleContext, node: AstNode): boolean {
 function reportInline(context: Rule.RuleContext, check: InlineCheck, node: AstNode): void {
   const { messageId, isCssVariable } = check;
   const [options] = context.options as [InlineStyleOptions?];
-  if (options?.allowCssVariables && isCssVariable?.(node)) return;
+  const allowsVariables = options?.allowCssVariables ?? true;
+  if (allowsVariables && isCssVariable?.(context, node)) return;
 
   const template = options?.messages?.[messageId] ?? INLINE_STYLE_MESSAGES[messageId];
   report(context, { node, messageId, template });

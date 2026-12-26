@@ -177,7 +177,7 @@ export default [
 ];
 ```
 
-The `react` preset accepts `style={{ '--progress': value }}`, the usual way to pass a dynamic value to CSS.
+`style={{ '--progress': value }}`, the usual way to pass a dynamic value to CSS, is accepted. A literal such as `'--brand': 'tomato'` is not.
 
 ### Astro
 
@@ -208,7 +208,7 @@ It checks the template, the frontmatter and client `<script>` blocks.
 | --- | --- | --- | --- |
 | `recommended` | all four | default | |
 | `strict` | all four | every category | |
-| `react` | all four | default | `style` may set CSS variables |
+| `react` | all four | default | Same as `recommended`, named for React projects |
 | `astro` | all four | default | Covers `.astro` and script files; accepts `client:media` |
 | `css` | `no-literal-css` | default | For `.css` files ([setup](#css-files)) |
 
@@ -236,7 +236,7 @@ export default [
     rules: {
       'token-guard/no-literal-values': ['error', { ...values, colorProps: ['tint'] }],
       'token-guard/no-literal-css': ['error', values],
-      'token-guard/no-inline-style': ['error', { allowCssVariables: true }],
+      'token-guard/no-inline-style': ['error', { allowCssVariables: false }],
       'token-guard/no-repeated-br': 'off',
     },
   },
@@ -253,6 +253,7 @@ Switch them with `check`.
 | `size` | on | Numbers with a fixed unit, such as `12px` | both |
 | `font` | on | Literal family, size and weight; in CSS also the `font` shorthand and remote `@import` | both |
 | `tokenRole` | on | A token used against its name | CSS |
+| `unknownToken` | on | `var(--name)` that neither a token file nor the current file declares. Needs CSS token files | both |
 | `shadow` | off | Literal shadows | both |
 | `zIndex` | off | Literal stacking numbers | both |
 | `duration` | off | Literal timings | both |
@@ -267,26 +268,36 @@ The `strict` preset turns all of them on.
 | Option | Rules | Default | Use it when |
 | --- | --- | --- | --- |
 | `check` | both | see above | A category does not apply to your project, or you want one that is off |
-| `units` | both | `px`, `rem`, `em`, `pt` | You accept some units, for example `em` |
+| `units` | both | `px`, `rem`, `em`, `pt`, `pc`, `cm`, `mm`, `in`, `Q`, `ch`, `ex` | You accept some units, for example `em` |
 | `allowValues` | both | none | A specific value is fine everywhere, such as a `1px` border |
 | `ignoreAttributes` | `no-literal-values` | none | An attribute or object key holds text that looks like a value |
 | `colorProps` | `no-literal-values` | none | Your components take colours through props |
-| `allowCssVariables` | `no-inline-style` | `false` | You pass dynamic values to CSS through custom properties |
+| `allowCssVariables` | `no-inline-style` | `true` | Set `false` to reject custom properties and `var(--token)` writes too |
 | `messages` | all | built in | You want to point to your own guide or use another language |
 
 `messages` replaces a message by id, and accepts `{{value}}`, `{{tokensFiles}}` and `{{suggestion}}`:
 
 | Rule | Message ids |
 | --- | --- |
-| `no-literal-values` | `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint` |
-| `no-literal-css` | the ids above, plus `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale` |
+| `no-literal-values` | `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `importedValue` |
+| `no-literal-css` | the ids above, plus `fontFace`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale` |
 | `no-inline-style` | `inlineAttribute`, `inlineScript`, `inlineMarkup` |
 | `no-repeated-br` | `repeatedBr` |
 
-The only setting, shared by all rules, is `tokensFiles`:
+Three settings are shared by all rules: `tokensFiles`, `breakpoints` and `externalVariables`.
 
 ```js
-{ settings: { 'token-guard': { tokensFiles: ['src/styles/colors.css', 'src/styles/space.css'] } } }
+{
+  settings: {
+    'token-guard': {
+      tokensFiles: ['src/styles/colors.css', 'src/styles/space.css'],
+      // widths that media and container queries may use, since they cannot be CSS variables
+      breakpoints: ['48rem', '64rem'],
+      // variables a library declares; a trailing * matches a prefix
+      externalVariables: ['--sl-*'],
+    },
+  },
+}
 ```
 
 ### Adopting it in an existing project

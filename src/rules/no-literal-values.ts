@@ -3,11 +3,14 @@ import { NodeType } from '../constants/enums.js';
 import { LITERAL_VALUE_MESSAGES } from '../constants/messages.js';
 import { LITERAL_VALUE_SCHEMA } from '../constants/schemas.js';
 import {
+  checkAccumulated,
   checkAssignment,
   checkAttribute,
   checkComposed,
   checkDeclarator,
+  checkImport,
   checkProperty,
+  checkRequire,
   checkSetAttribute,
   checkText,
   createState,
@@ -23,11 +26,16 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
   const onAttribute = checkAttribute.bind(null, state);
   const onProperty = checkProperty.bind(null, state);
   const onText = checkText.bind(null, state);
-  const onDeclarator = checkDeclarator.bind(null, state);
+  const onDeclarator = (declarator: AstNode) => {
+    checkDeclarator(state, declarator);
+    checkAccumulated(state, declarator);
+  };
+  const onImport = (node: AstNode) => checkImport(state, node, node.source);
   const onAssignment = checkAssignment.bind(null, state);
   const onComposed = checkComposed.bind(null, state);
   const onCall = (call: AstNode) => {
     checkSetAttribute(state, call);
+    checkRequire(state, call);
     checkComposed(state, call);
   };
 
@@ -41,6 +49,8 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
     [NodeType.BinaryExpression]: onComposed,
     [NodeType.TemplateLiteral]: onComposed,
     [NodeType.CallExpression]: onCall,
+    [NodeType.ImportDeclaration]: onImport,
+    [NodeType.ImportExpression]: onImport,
   };
   return listeners as Rule.RuleListener;
 }

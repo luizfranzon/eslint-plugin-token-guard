@@ -113,6 +113,7 @@ tester.run('inline style options', inlineRule, {
     },
     {
       code: "const a = <p style={{ '--a': 1 }} />;",
+      options: [{ allowCssVariables: false }],
       errors: [{ messageId: MessageId.InlineAttribute }],
     },
     {

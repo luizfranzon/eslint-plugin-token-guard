@@ -17,7 +17,7 @@ export interface LiteralValueOptions {
 }
 
 export interface InlineStyleOptions {
-  /** Accept `style` when it only sets CSS custom properties. */
+  /** Accept `style` that only sets custom properties, and script writes of `var(--token)`. On by default. */
   allowCssVariables?: boolean;
   messages?: CustomMessages;
 }
@@ -29,4 +29,8 @@ export interface AdviceOptions {
 export interface PluginSettings {
   /** Skipped by the rules, quoted in messages and read to suggest tokens. */
   tokensFiles?: string[];
+  /** Custom properties declared outside the project, such as a library theme. A trailing `*` matches a prefix. */
+  externalVariables?: string[];
+  /** Widths that media and container queries may use, since they cannot be variables. */
+  breakpoints?: string[];
 }

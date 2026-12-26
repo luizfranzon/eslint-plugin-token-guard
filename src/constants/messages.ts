@@ -27,6 +27,12 @@ export const LITERAL_VALUE_MESSAGES = {
   [MessageId.Duration]:
     'Hardcoded duration "{{value}}". Why: different timings make the interface feel inconsistent. ' +
     'Fix: use a motion token from {{tokensFiles}} through var().{{suggestion}}',
+  [MessageId.UnknownToken]:
+    'Unknown token "{{value}}". Why: a variable that nothing declares renders as nothing, and inventing names splits the design system. ' +
+    'Fix: use a token that {{tokensFiles}} declares, or ask before adding one. A variable owned by a library goes in the externalVariables setting.',
+  [MessageId.ImportedValue]:
+    'Design value imported: "{{value}}". Why: moving a literal to a data file does not make it a token. ' +
+    'Fix: use var(--<role>) from {{tokensFiles}}, or list the file in tokensFiles if it is a real token source.',
   [MessageId.Breakpoint]:
     'Hardcoded breakpoint "{{value}}". Why: scattered breakpoints make layouts change at different widths. ' +
     'Fix: import the breakpoint from {{tokensFiles}}, or use one of the values allowed by the project.{{suggestion}}',
@@ -34,6 +40,9 @@ export const LITERAL_VALUE_MESSAGES = {
 
 export const CSS_MESSAGES = {
   ...LITERAL_VALUE_MESSAGES,
+  [MessageId.FontFace]:
+    'Font declared here: "{{value}}". Why: a new typeface outside the token files is not part of the design system. ' +
+    'Fix: use a font token from {{tokensFiles}}, or ask before adding the font and declare it in a token file.',
   [MessageId.RemoteImport]:
     'Remote stylesheet "{{value}}". Why: fonts and styles loaded from another host are not part of the design system and nobody reviews them. ' +
     'Fix: use a font that {{tokensFiles}} already declares, or ask before adding one and host it with the project.',

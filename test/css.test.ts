@@ -28,7 +28,6 @@ tester.run(RuleName.NoLiteralCss, rule, {
     'a { animation-name: gold; grid-area: tan; content: "#fff 12px"; }',
     'a { background: url(/img/red.png); color: var(--color-red); }',
     'a { font-family: inherit; font-weight: normal; line-height: 1.5; }',
-    '@font-face { font-family: Brand; font-weight: 400; src: url(a.woff2); }',
     '@media (forced-colors: active) { a { color: CanvasText; } }',
     '@media (min-width: 48rem) { a { display: grid; } }',
     "@import './tokens.css';",

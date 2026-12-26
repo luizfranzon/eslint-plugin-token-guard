@@ -4,9 +4,11 @@ import {
   COLOR_FUNCTION,
   FIXED_DURATION,
   HEX_COLOR,
+  NUMERIC_REFERENCE,
   PROSE_REFERENCE,
 } from '../constants/patterns.js';
 import { normalizeValue } from '../utils/text.js';
+import { stripAllowedBreakpoints } from './breakpoints.js';
 import { resolveOptions, type ResolvedOptions } from './options.js';
 
 export interface DesignValue {
@@ -17,7 +19,7 @@ export interface DesignValue {
 type Finder = (text: string, options: ResolvedOptions) => string | undefined;
 
 const findColor: Finder = (text) => {
-  const searched = text.replace(PROSE_REFERENCE, '');
+  const searched = text.replace(PROSE_REFERENCE, '').replace(NUMERIC_REFERENCE, '');
   const match = HEX_COLOR.exec(searched) ?? COLOR_FUNCTION.exec(searched);
   return match?.[0];
 };
@@ -37,10 +39,11 @@ const FINDERS = [
 
 export function findDesignValues(text: string, options = resolveOptions()): DesignValue[] {
   const found: DesignValue[] = [];
+  const searched = stripAllowedBreakpoints(text, options.breakpoints);
 
   for (const { category, messageId, find } of FINDERS) {
     if (!options.check[category]) continue;
-    const value = find(text, options);
+    const value = find(searched, options);
     if (value === undefined) continue;
 
     const normalized = normalizeValue(value);

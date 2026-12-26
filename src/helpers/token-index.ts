@@ -14,7 +14,7 @@ const MAX_SUGGESTIONS = 3;
 const cache = new Map<string, CacheEntry>();
 
 /** A missing file only means no suggestions: linting must not break over a path. */
-function readCached(path: string): string {
+export function readCached(path: string): string {
   const stats = statSync(path, { throwIfNoEntry: false });
   if (!stats) return '';
 

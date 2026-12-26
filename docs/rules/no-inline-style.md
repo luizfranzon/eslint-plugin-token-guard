@@ -30,10 +30,10 @@ const a = <p {...{ style: 'margin: 0' }} />;
 ## Options
 
 ```js
-'token-guard/no-inline-style': ['error', { allowCssVariables: false, messages: {} }]
+'token-guard/no-inline-style': ['error', { allowCssVariables: true, messages: {} }]
 ```
 
 | Option | Meaning |
 | --- | --- |
-| `allowCssVariables` | Accept `style` that only sets custom properties: `style={{ '--progress': value }}`, `style="--x: 1"`, `el.style.setProperty('--x', value)` |
+| `allowCssVariables` | On by default. Accepts `style` that only sets custom properties (`style={{ '--progress': value }}`, `style="--x: 1"`, `el.style.setProperty('--x', value)`) and script writes of a token (`el.style.color = 'var(--color-text)'`). A literal value in them, such as `--brand: tomato`, is still reported: only runtime values, tokens and plain numbers or percentages pass |
 | `messages` | Replace a message, by id: `inlineAttribute`, `inlineScript`, `inlineMarkup`. Placeholder: `{{tokensFiles}}` |

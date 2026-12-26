@@ -23,7 +23,7 @@ import {
   DurationName,
 } from '../constants/enums.js';
 import { NAMED_COLORS } from '../constants/named-values.js';
-import { ALLOWED_VALUE, COLOR_FUNCTION, HEX_COLOR } from '../constants/patterns.js';
+import { ALLOWED_VALUE, COLOR_FUNCTION, COLOR_MIX, HEX_COLOR, PERCENTAGE } from '../constants/patterns.js';
 import { isEnumValue } from '../utils/enum.js';
 import { decodeUri, normalizeValue } from '../utils/text.js';
 import type { DesignValue } from './design-values.js';
@@ -37,6 +37,8 @@ export interface Declaration {
   /** Inside `@keyframes`, where any opacity is a step of an animation. */
   keyframes: boolean;
 }
+
+const MIX_STEP = 5;
 
 type Check = (declaration: Declaration, options: ResolvedOptions) => DesignValue | undefined;
 
@@ -90,6 +92,15 @@ const checkSize: Check = (declaration, options) => {
   return found(MessageId.Size, size);
 };
 
+/** `color-mix(…, 37%, …)` invents a shade; round steps such as 10% or 50% are a usual hover or tint. */
+const checkMixAmount: Check = ({ value }) => {
+  if (!COLOR_MIX.test(value)) return undefined;
+
+  const amounts = Array.from(value.matchAll(PERCENTAGE));
+  const odd = amounts.find(([, amount]) => Number(amount) % MIX_STEP !== 0);
+  return found(MessageId.Derived, odd?.[0]);
+};
+
 /** Properties that only take a token or a keyword. */
 function strictCheck(messageId: MessageId, applies: (property: string) => boolean): Check {
   return ({ property, value }) => {
@@ -139,7 +150,10 @@ const checkRole: Check = ({ property, value }) => {
 
 /** Within a group the first finding wins, so one mistake is reported once. */
 const CHECK_GROUPS: Array<Array<{ category: Category; check: Check }>> = [
-  [{ category: Category.Color, check: checkColor }],
+  [
+    { category: Category.Color, check: checkColor },
+    { category: Category.Color, check: checkMixAmount },
+  ],
   [
     { category: Category.Font, check: strictCheck(MessageId.Font, isFont) },
     { category: Category.Shadow, check: strictCheck(MessageId.Shadow, isShadow) },

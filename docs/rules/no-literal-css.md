@@ -38,7 +38,8 @@ Off by default, on in the `strict` preset:
 | Category | Reports |
 | --- | --- |
 | `shadow`, `zIndex`, `duration` | Literal shadows, stacking numbers and timings |
-| `breakpoint` | Sizes in `@media` and `@container` queries |
+| `unknownToken` | `var(--name)` that neither a token file nor the current file declares |
+| `breakpoint` | Sizes in `@media` and `@container` queries, except the widths listed in `settings['token-guard'].breakpoints` |
 | `tokenMath` | Tokens scaled by a fraction, fractional viewport units, `fr` above 12 |
 | `effects` | `hue-rotate`, `saturate`, `brightness`, `sepia`, partial `opacity`, `scale` and `zoom` |
 
@@ -46,4 +47,4 @@ It takes `check`, `units`, `allowValues` and `messages`, set on this rule: optio
 
 ## Not covered
 
-SCSS, Sass and Less are skipped when they are not valid CSS. `<style>` in Vue and Svelte files is not read. `@font-face` blocks and `forced-colors` system colours are accepted.
+SCSS, Sass and Less are skipped when they are not valid CSS. `<style>` in Vue and Svelte files is not read. `forced-colors` system colours are accepted. `@font-face` is accepted only inside a token file, and `color-mix()` only with amounts in steps of 5%.

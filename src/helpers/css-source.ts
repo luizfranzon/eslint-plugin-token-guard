@@ -2,6 +2,7 @@ import postcss, { type AtRule, type ChildNode, type Declaration as CssDeclaratio
 import { REMOTE_IMPORT } from '../constants/css.js';
 import { AtRuleName, Category, CssProperty, MessageId } from '../constants/enums.js';
 import { normalizeValue } from '../utils/text.js';
+import { stripAllowedBreakpoints } from './breakpoints.js';
 import { checkDeclaration, type Declaration } from './css-values.js';
 import type { DesignValue } from './design-values.js';
 import type { ResolvedOptions } from './options.js';
@@ -34,8 +35,11 @@ function findAtRules(node: ChildNode): AtRule[] {
 
 function describe(node: CssDeclaration): Declaration {
   const atRules = findAtRules(node);
+  const written = node.prop.startsWith('--') ? node.prop : node.prop.toLowerCase();
+  // the initial value of `@property` may be a colour, so it is read as one
+  const property = written === CssProperty.InitialValue ? CssProperty.Color : written;
   return {
-    property: node.prop.startsWith('--') ? node.prop : node.prop.toLowerCase(),
+    property,
     value: node.value,
     forcedColors: atRules.some((atRule) => FORCED_COLORS.test(atRule.params)),
     keyframes: atRules.some((atRule) => atRule.name.endsWith(AtRuleName.Keyframes)),
@@ -52,8 +56,19 @@ function checkDeclarationNode(node: CssDeclaration, options: ResolvedOptions): C
   return findings.map((finding) => locate(node, finding));
 }
 
+/** A typeface declared outside the token files. */
+function checkFontFace(node: AtRule, options: ResolvedOptions): CssFinding[] {
+  if (!options.check[Category.Font]) return [];
+
+  const declarations = node.nodes?.filter((child) => child.type === 'decl') ?? [];
+  const family = declarations.find((child) => child.prop.toLowerCase() === CssProperty.FontFamily);
+  const value = family?.value ?? node.name;
+  return [locate(node, { messageId: MessageId.FontFace, value })];
+}
+
 /** `@media (min-width: 437px)` and `@container`, and stylesheets pulled from another host. */
 function checkAtRule(node: AtRule, options: ResolvedOptions): CssFinding[] {
+  if (node.name === AtRuleName.FontFace) return checkFontFace(node, options);
   if (node.name === AtRuleName.Import) {
     const url = REMOTE_IMPORT.exec(node.params)?.[0];
     const isReported = url !== undefined && options.check[Category.Font];
@@ -62,7 +77,8 @@ function checkAtRule(node: AtRule, options: ResolvedOptions): CssFinding[] {
   const isQuery = node.name === AtRuleName.Media || node.name === AtRuleName.Container;
   if (!isQuery || !options.check[Category.Breakpoint] || !options.sizePattern) return [];
 
-  const size = options.sizePattern.exec(node.params)?.[0];
+  const params = stripAllowedBreakpoints(node.params, options.breakpoints);
+  const size = options.sizePattern.exec(params)?.[0];
   if (size === undefined || options.allowed.has(normalizeValue(size))) return [];
   return [locate(node, { messageId: MessageId.Breakpoint, value: size })];
 }
