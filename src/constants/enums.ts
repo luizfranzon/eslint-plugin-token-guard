@@ -1,6 +1,6 @@
 export enum PluginInfo {
   Name = 'eslint-plugin-token-guard',
-  Version = '0.3.0',
+  Version = '0.4.0',
   Namespace = 'token-guard',
 }
 
