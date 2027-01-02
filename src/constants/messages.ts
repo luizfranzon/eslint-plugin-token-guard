@@ -36,6 +36,10 @@ export const LITERAL_VALUE_MESSAGES = {
   [MessageId.Breakpoint]:
     'Hardcoded breakpoint "{{value}}". Why: scattered breakpoints make layouts change at different widths. ' +
     'Fix: import the breakpoint from {{tokensFiles}}, or use one of the values allowed by the project.{{suggestion}}',
+  [MessageId.Palette]:
+    'Tailwind palette class "{{value}}". Why: the palette that comes with Tailwind is not your design system, and it names a look instead of a job. ' +
+    'Fix: use the class of a colour token from {{tokensFiles}}, such as text-primary or bg-surface, choosing the token by its job. ' +
+    'If no role fits, ask before adding a token. Do not swap it for an arbitrary value such as bg-[#fff].',
 };
 
 export const CSS_MESSAGES = {

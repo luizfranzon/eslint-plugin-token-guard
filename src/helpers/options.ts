@@ -18,6 +18,8 @@ export interface ResolvedOptions {
   ignored: Set<string>;
   colorProps: Set<string>;
   messages: CustomMessages;
+  /** Whether a token file declares the custom property. */
+  isDeclared: (name: string) => boolean;
 }
 
 const FACTOR = '\\d*\\.?\\d+';
@@ -46,6 +48,7 @@ function getSizePatterns(units: string[]): SizePatterns | undefined {
 export function resolveOptions(
   options: LiteralValueOptions = {},
   settings: PluginSettings = {},
+  isDeclared: ResolvedOptions['isDeclared'] = () => false,
 ): ResolvedOptions {
   const { check, units = DEFAULT_UNITS, allowValues = [], ignoreAttributes = [] } = options;
   const allowed = allowValues.map(normalizeValue);
@@ -60,5 +63,6 @@ export function resolveOptions(
     ignored: new Set([...defaultIgnored, ...ignoreAttributes]),
     colorProps: new Set(options.colorProps),
     messages: options.messages ?? {},
+    isDeclared,
   };
 }

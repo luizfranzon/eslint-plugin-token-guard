@@ -3,7 +3,7 @@ export const HEX_COLOR = /(?<![\w&/-])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})
 export const COLOR_FUNCTION = /(?<![\w.-])(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch|color(?!\(s\)))\(/gi;
 
 /** Every value the rules look for in a text has a digit or one of these. */
-export const VALUE_HINT = /[#(\d<{[]|data:/i;
+export const VALUE_HINT = /[#(\d<{[]|data:|-(?:black|white)/i;
 
 /** `ms` only: a bare `s` would match text such as "1990s". */
 export const FIXED_DURATION = /(?<![\w.-])\d*\.?\d+ms(?![\w-])/i;
@@ -44,6 +44,35 @@ export const ARBITRARY_VALUE =
 
 /** `[color:tomato]`. */
 export const ARBITRARY_PROPERTY = /(?<![\w\]-])\[([a-z-]+):([^[\]\s]+)\]/g;
+
+const PALETTE_UTILITY =
+  'bg|text|border(?:-(?:[xytrblse]|b[se]))?|fill|stroke|ring|ring-offset|inset-ring|outline|shadow|inset-shadow|drop-shadow|text-shadow|from|via|to|accent|caret|decoration|divide|placeholder|scrollbar-thumb|scrollbar-track';
+const PALETTE_HUE =
+  'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe';
+const PALETTE_COLOR = `(?:${PALETTE_HUE})-(?:50|[1-9]00|950)|black|white`;
+/** The `/50`, `/[.3]` or `/(--alpha)` after the colour. */
+const UTILITY_ALPHA = String.raw`\/(?:[\d.]+|\[[^\]\s]+\]|\([^)\s]+\))`;
+
+/** `text-red-500` and `bg-white/50`: the palette that comes with Tailwind. A path such as `img/bg-white.png`
+ * and a selector such as `.bg-white` are not one, but the `class.bg-white` Angular binds is. */
+export const PALETTE_CLASS = new RegExp(
+  String.raw`(?<![\w/-])(?<!(?<!\bclass)\.)(?:${PALETTE_UTILITY})-(${PALETTE_COLOR})(?:${UTILITY_ALPHA})?(?![\w./-])`,
+  'g',
+);
+
+/** Attributes and keys that name a thing, such as `data-testid`; `data-class` may still be a class. */
+export const MENTION_NAME =
+  /^(?:data-(?!.*class).+|for|htmlFor|name|key|path|redirectTo|routerLink|testI[dD])$/;
+
+/** `kind() === 'bg-white'`, either way round. */
+export const QUOTED_COMPARISON =
+  /[!=]==?\s*(?:'[^']*'|"[^"]*"|`[^`]*`)|(?:'[^']*'|"[^"]*"|`[^`]*`)\s*[!=]==?/g;
+
+export const CLASS_ATTRIBUTE = /class/i;
+
+export const REPLACE_METHOD = /^replace(?:All)?$/;
+
+export const ERROR_CLASS = /(?:Error|Exception)$/;
 
 export const FONT_WEIGHT_NUMBER = /^\d{1,4}$/;
 

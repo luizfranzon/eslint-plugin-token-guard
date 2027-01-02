@@ -90,6 +90,21 @@ Colour attributes on HTML and SVG elements are always checked. For your own comp
 
 `<Chip tint="tomato" />` is then reported.
 
+### Tailwind
+
+Arbitrary values such as `text-[#ff6600]` are always reported. To also reject the palette that comes with Tailwind, turn on `palette`:
+
+```js
+{ rules: { 'token-guard/no-literal-values': ['error', { check: { palette: true } }] } }
+```
+
+| ❌ Rejected | ✅ Accepted |
+| --- | --- |
+| `<p className="text-red-500" />` | `<p className="text-danger" />` |
+| `<div className="bg-white/50" />` | `<div className="bg-surface/50" />` |
+
+List the file with your `@theme` in `tokensFiles`: a colour it declares, such as `--color-red-500`, is yours and passes. Colours set in `tailwind.config.js` are not read; list them in `allowValues`, as in `['red-500', 'white']`. For `@apply`, give the same option to `no-literal-css`.
+
 ### CSS Modules and other stylesheets
 
 Add the [CSS](css.md) preset for `.css` and `.module.css`, or the [SCSS](scss.md) preset for `.scss`.

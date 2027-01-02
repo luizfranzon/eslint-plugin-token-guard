@@ -75,6 +75,11 @@ const loadDeclared = cacheBySource((source) => {
   };
 });
 
+/** Whether one of the token files declares the custom property. */
+export function isDeclaredIn(paths: string[], name: string): boolean {
+  return loadDeclared(paths).declared.has(name);
+}
+
 /** What the other files of a component declare: its template sets the variables its stylesheet reads. */
 const loadSiblings = cacheBySource((source) => [
   ...namesIn(source, VARIABLE_DECLARATION),

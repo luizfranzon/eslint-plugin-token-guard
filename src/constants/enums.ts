@@ -45,6 +45,7 @@ export enum MessageId {
   UnknownToken = 'unknownToken',
   FontFace = 'fontFace',
   ImportedValue = 'importedValue',
+  Palette = 'palette',
 }
 
 export enum NodeType {
@@ -98,6 +99,7 @@ export enum NodeType {
   TSAsExpression = 'TSAsExpression',
   TSEnumDeclaration = 'TSEnumDeclaration',
   TSEnumMember = 'TSEnumMember',
+  TSLiteralType = 'TSLiteralType',
   TSNonNullExpression = 'TSNonNullExpression',
   TSSatisfiesExpression = 'TSSatisfiesExpression',
   UnaryExpression = 'UnaryExpression',
@@ -166,6 +168,19 @@ export enum CompareMethod {
   ToHaveAttribute = 'toHaveAttribute',
   ToHaveStyle = 'toHaveStyle',
   ToHaveValue = 'toHaveValue',
+}
+
+/** Calls that look for a class, or take it away, which never paints it. */
+export enum MentionMethod {
+  Contains = 'contains',
+  Delete = 'delete',
+  GetElementsByClassName = 'getElementsByClassName',
+  Has = 'has',
+  HasClass = 'hasClass',
+  Remove = 'remove',
+  RemoveClass = 'removeClass',
+  ToHaveClass = 'toHaveClass',
+  ToHaveClassName = 'toHaveClassName',
 }
 
 /** Names that hold a CSS selector. */
@@ -284,6 +299,7 @@ export enum GlobalName {
   Atob = 'atob',
   Array = 'Array',
   Buffer = 'Buffer',
+  Console = 'console',
   FontFace = 'FontFace',
   Eval = 'eval',
   Require = 'require',
@@ -306,6 +322,7 @@ export enum Category {
   Effects = 'effects',
   TokenRole = 'tokenRole',
   UnknownToken = 'unknownToken',
+  Palette = 'palette',
 }
 
 export enum ShadowName {
