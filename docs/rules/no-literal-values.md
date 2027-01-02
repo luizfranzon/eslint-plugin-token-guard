@@ -55,7 +55,7 @@ matchMedia('(max-width: 600px)'); // as in `@media`, unless the `breakpoint` cat
 
 ```js
 'token-guard/no-literal-values': ['error', {
-  check: { color: true, size: true, font: true, shadow: false, zIndex: false, duration: false, breakpoint: false, palette: false, tokenRole: true, unknownToken: true },
+  check: { color: true, size: true, font: true, shadow: false, zIndex: false, duration: false, breakpoint: false, tokenRole: true, unknownToken: true },
   units: ['px', 'rem', 'em', 'pt', 'pc', 'cm', 'mm', 'in', 'Q', 'ch', 'ex', 'cap', 'ic', 'rch', 'rex', 'rcap', 'ric'],
   allowValues: [],
   ignoreAttributes: [],
@@ -71,20 +71,9 @@ matchMedia('(max-width: 600px)'); // as in `@media`, unless the `breakpoint` cat
 | `allowValues` | Values always accepted, such as `1px`. `#fff` and `#ffffff` are the same |
 | `ignoreAttributes` | Extra attributes and object keys to skip, besides `href`, `src`, `srcset`, `sizes`, `imageSizes`, `media`, `id`, `rootMargin`, `xlink:href` and `xlinkHref` |
 | `colorProps` | Component props that hold a colour. Colour attributes on HTML and SVG elements are always checked |
-| `messages` | Replace any message, by id: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `importedValue`, `palette`. Placeholders: `{{value}}`, `{{tokensFiles}}`, `{{suggestion}}` |
+| `messages` | Replace any message, by id: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `importedValue`. Placeholders: `{{value}}`, `{{tokensFiles}}`, `{{suggestion}}` |
 
-`shadow`, `zIndex` and `duration` check properties such as `boxShadow`, `zIndex` and `transitionDuration`. `duration` also finds `200ms` inside strings. `palette` finds the colours that come with Tailwind, such as `text-red-500`, `hover:bg-white/50` and `border-zinc-200`; a colour passes when a token file declares it (`--color-red-500`) or `allowValues` lists it (`red-500`, `white`).
-
-`palette` leaves alone a class that is only mentioned, not applied:
-
-```js
-el.classList.remove('text-red-500'); // also contains(), and the first argument of replace()
-expect(el).toHaveClass('bg-white');
-if (tone === 'bg-white') show();
-const routes = [{ path: 'bg-white' }]; // also name, key, for, routerLink and data-* attributes
-throw new Error('bg-white is not allowed');
-const help = 'Use text-primary instead of text-red-500'; // a sentence, which opens with a capital letter
-```
+`shadow`, `zIndex` and `duration` check properties such as `boxShadow`, `zIndex` and `transitionDuration`. `duration` also finds `200ms` inside strings.
 
 ## Token suggestions
 

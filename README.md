@@ -258,7 +258,6 @@ Switch them with `check`.
 | `duration` | off | Literal timings | both |
 | `breakpoint` | off | Literal breakpoints | both |
 | `tokenMath` | off | A token times a fraction, fractional viewport and container units, `fr` above 12 | CSS |
-| `palette` | off | Tailwind palette classes such as `text-red-500` and `bg-white`, unless a token file declares the colour ([guide](docs/stacks/react.md#tailwind)) | both |
 | `effects` | off | Colour filters such as `hue-rotate`, `brightness`, `contrast` and `invert`, partial `opacity`, `scale`, `zoom` | CSS |
 
 The `strict` preset turns all of them on.
@@ -279,7 +278,7 @@ The `strict` preset turns all of them on.
 
 | Rule | Message ids |
 | --- | --- |
-| `no-literal-values` | `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `importedValue`, `palette` |
+| `no-literal-values` | `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `importedValue` |
 | `no-literal-css` | the ids above, plus `fontFace`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale` |
 | `no-inline-style` | `inlineAttribute`, `inlineScript`, `inlineMarkup` |
 | `no-repeated-br` | `repeatedBr` |

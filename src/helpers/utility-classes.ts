@@ -1,13 +1,6 @@
 import { CSS_VARIABLE_PREFIX } from '../constants/defaults.js';
-import { Category, CssProperty, MessageId } from '../constants/enums.js';
-import {
-  ARBITRARY_PROPERTY,
-  ARBITRARY_VALUE,
-  FONT_WEIGHT_NUMBER,
-  PALETTE_CLASS,
-} from '../constants/patterns.js';
-import { normalizeValue } from '../utils/text.js';
-import { stripClassMentions } from './class-mentions.js';
+import { CssProperty, MessageId } from '../constants/enums.js';
+import { ARBITRARY_PROPERTY, ARBITRARY_VALUE, FONT_WEIGHT_NUMBER } from '../constants/patterns.js';
 import { checkDeclaration } from './css-values.js';
 import type { DesignValue } from './design-values.js';
 import type { ResolvedOptions } from './options.js';
@@ -37,21 +30,8 @@ function judgeUtility(name: string, value: string, options: ResolvedOptions): De
   return found.map((item) => (item.messageId === MessageId.Font ? { ...item, value: written } : item));
 }
 
-/** `text-red-500`, unless a token file declares `--color-red-500`, which makes it a colour of the project. */
-function findPaletteClasses(text: string, options: ResolvedOptions): DesignValue[] {
-  if (!options.check[Category.Palette]) return [];
-  const { allowed, isDeclared } = options;
-  const foreign = Array.from(stripClassMentions(text).matchAll(PALETTE_CLASS)).filter(
-    ([written, color = '']) => {
-      const isAllowed = allowed.has(normalizeValue(written)) || allowed.has(normalizeValue(color));
-      return !isAllowed && !isDeclared(`--color-${color}`);
-    },
-  );
-  return foreign.map(([value]) => ({ messageId: MessageId.Palette, value }));
-}
-
 /** `bg-[tomato]`, `font-[Lobster]` and `[color:tomato]`, the arbitrary values of Tailwind. */
-function findArbitraryValues(text: string, options: ResolvedOptions): DesignValue[] {
+export function findUtilityValues(text: string, options: ResolvedOptions): DesignValue[] {
   if (!text.includes('[')) return [];
   const utilities = Array.from(text.matchAll(ARBITRARY_VALUE), ([, name = '', value = '']) =>
     judgeUtility(name, value, options),
@@ -60,9 +40,4 @@ function findArbitraryValues(text: string, options: ResolvedOptions): DesignValu
     judge(property, value, options),
   );
   return [...utilities, ...properties].flat();
-}
-
-/** Design values written as utility classes. */
-export function findUtilityValues(text: string, options: ResolvedOptions): DesignValue[] {
-  return [...findArbitraryValues(text, options), ...findPaletteClasses(text, options)];
 }

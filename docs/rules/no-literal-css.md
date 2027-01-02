@@ -42,11 +42,10 @@ Off by default, on in the `strict` preset:
 | --- | --- |
 | `shadow`, `zIndex`, `duration` | Literal shadows, stacking numbers and timings |
 | `breakpoint` | Sizes in `@media` and `@container` queries, except the widths listed in `settings['token-guard'].breakpoints` |
-| `palette` | Tailwind palette classes in `@apply`, such as `text-red-500`, unless a token file declares `--color-red-500` |
 | `tokenMath` | Tokens scaled by a fraction, fractional viewport and container units, `fr` above 12 |
 | `effects` | `hue-rotate`, `saturate`, `brightness`, `sepia`, `invert`, `contrast`, `grayscale`, partial `opacity`, `scale` and `zoom` |
 
-It takes `check`, `units`, `allowValues` and `messages`, set on this rule: options given to [no-literal-values](no-literal-values.md) do not carry over. Message ids: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `palette`, `fontFace`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale`.
+It takes `check`, `units`, `allowValues` and `messages`, set on this rule: options given to [no-literal-values](no-literal-values.md) do not carry over. Message ids: `color`, `size`, `font`, `shadow`, `zIndex`, `duration`, `breakpoint`, `unknownToken`, `fontFace`, `remoteImport`, `sameColor`, `tokenRole`, `tokenMath`, `magicNumber`, `derived`, `scale`.
 
 ## SCSS
 

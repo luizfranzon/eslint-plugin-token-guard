@@ -60,7 +60,6 @@ import { findCssTextValues, findEmbeddedValues, findImageValues, isCssText } fro
 import { findImportedValue } from './imported-values.js';
 import {
   findUnknownTokens,
-  isDeclaredIn,
   loadKnownTokens,
   mayUseToken,
   type KnownTokens,
@@ -87,7 +86,6 @@ import {
   isVariantName,
 } from './named-checks.js';
 import { findUtilityValues } from './utility-classes.js';
-import { isClassMention } from './class-mentions.js';
 import { resolveOptions, type ResolvedOptions } from './options.js';
 import { report } from './report.js';
 import { resolveTokenFiles, getSettings } from './settings.js';
@@ -130,8 +128,8 @@ function once<Result>(load: () => Result): () => Result {
 
 export function createState(context: Rule.RuleContext): CheckState {
   const [userOptions] = context.options as [LiteralValueOptions?];
+  const options = resolveOptions(userOptions, getSettings(context));
   const paths = resolveTokenFiles(context);
-  const options = resolveOptions(userOptions, getSettings(context), (name) => isDeclaredIn(paths, name));
   const { externalVariables = [] } = getSettings(context);
   const loadKnown = () =>
     loadKnownTokens(
@@ -168,7 +166,6 @@ function reportLiteral(
 
 function reportFound(state: CheckState, node: AstNode, found: DesignValue[]): void {
   for (const { messageId, value } of found) {
-    if (messageId === MessageId.Palette && isClassMention(node)) continue;
     reportLiteral(state, node, messageId as LiteralMessageId, value);
   }
 }

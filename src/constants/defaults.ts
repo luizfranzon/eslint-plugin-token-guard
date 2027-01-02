@@ -12,7 +12,6 @@ export const DEFAULT_CATEGORIES: Record<Category, boolean> = {
   [Category.Effects]: false,
   [Category.TokenRole]: true,
   [Category.UnknownToken]: true,
-  [Category.Palette]: false,
 };
 
 export const DEFAULT_UNITS = [
