@@ -33,4 +33,9 @@ export interface PluginSettings {
   externalVariables?: string[];
   /** Widths that media and container queries may use, since they cannot be variables. */
   breakpoints?: string[];
+  /**
+   * The inline templates of Angular are linted as files, by the processor of angular-eslint, so their text
+   * is skipped in the class. On in the `angular` preset.
+   */
+  inlineTemplates?: boolean;
 }

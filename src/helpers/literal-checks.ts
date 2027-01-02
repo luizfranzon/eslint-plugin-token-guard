@@ -710,7 +710,7 @@ export function checkCssTemplate(state: CheckState, template: AstNode): void {
 
 export function checkText(state: CheckState, node: AstNode): void {
   const isText = typeof node.value === 'string' || isNodeType(node, NodeType.TemplateElement);
-  if (!isText || state.checked.has(node) || isComponentSource(node)) return;
+  if (!isText || state.checked.has(node) || isComponentSource(state.context, node)) return;
 
   const text = getStaticText(node);
   if (!VALUE_HINT.test(text)) return;

@@ -516,3 +516,47 @@ describePairs('classes: good code next to the break that looks like it', 'sample
     ],
   ],
 ]);
+
+const lintWith = async (code: string, ...extra: Linter.Config[]) => {
+  const linter = new ESLint({
+    cwd,
+    overrideConfigFile: true,
+    overrideConfig: [
+      { files: ['**/*.ts'], languageOptions: { parser: tsParser as Linter.Parser } },
+      ...plugin.configs.recommended,
+      ...extra,
+    ],
+  });
+  const [result] = await linter.lintText(code, { filePath: 'sample.ts' });
+  return result?.messages.map(({ messageId }) => messageId);
+};
+
+// Nobody hands the template over as a file here, so skipping its text would leave it unchecked in silence.
+describe('inline templates without the angular preset', () => {
+  it.each([
+    [MessageId.InlineMarkup, 'template: \'<p style="color: red">x</p>\''],
+    [MessageId.InlineMarkup, 'template: `<p style="color: red">x</p>`'],
+    [MessageId.Color, 'template: \'<p class="text-[#ff6600]">x</p>\''],
+    [MessageId.Size, 'template: `<app-box gap="13px" />`'],
+    [MessageId.RepeatedBr, "template: 'a<br><br>b'"],
+  ])('still reports %s in the text: %s', async (id, metadata) => {
+    expect(await lintWith(component(metadata))).toEqual([id]);
+  });
+
+  it('reads the styles of the component once', async () => {
+    const code = component("template: '', styles: 'p { color: tomato; }'");
+    expect(await lintWith(code)).toEqual([MessageId.Color]);
+  });
+
+  it('leaves the text alone when the settings say the template is linted as a file', async () => {
+    const code = component('template: \'<p style="color: red">x</p>\'');
+    const settings = { 'token-guard': { inlineTemplates: true } };
+    expect(await lintWith(code, { settings })).toEqual([]);
+  });
+
+  it('keeps the setting of the angular preset next to the ones of the project', async () => {
+    const code = component("template: '<p>12px</p>'");
+    const project = { settings: { 'token-guard': { tokensFiles: ['design-system.css'] } } };
+    expect(await lintWith(code, ...plugin.configs.angular, project)).toEqual([]);
+  });
+});

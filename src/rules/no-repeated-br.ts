@@ -14,11 +14,11 @@ import { toRuleMessages } from '../utils/messages.js';
 const JSX_COMMENT = /\{\/\*(.*?)\*\/\}/;
 
 function checkBreaks(
-  isRepeated: (node: AstNode) => boolean,
+  isRepeated: (context: Rule.RuleContext, node: AstNode) => boolean,
   context: Rule.RuleContext,
   element: AstNode,
 ): void {
-  if (!isRepeated(element)) return;
+  if (!isRepeated(context, element)) return;
 
   const [options] = context.options as [AdviceOptions?];
   const messageId = MessageId.RepeatedBr;

@@ -7,6 +7,7 @@ import type { AstNode } from '../types/ast.js';
 import { getIdentifierName, getLiteralString, getPropertyName, isNodeType } from '../utils/nodes.js';
 import { foldConstant, foldString } from './constant-folding.js';
 import { isHarmlessText, isVariableName, isVariableText } from './css-variables.js';
+import { getSettings } from './settings.js';
 
 const WITH_METADATA: ReadonlySet<string | undefined> = new Set([
   DecoratorName.Component,
@@ -34,10 +35,10 @@ export function findComponentStyles(property: AstNode): AstNode[] {
 }
 
 /**
- * True for an inline template or stylesheet: angular-eslint hands the first one over as a file,
- * and `no-literal-css` reads the second, so as strings they have nothing more to say.
+ * True for an inline stylesheet, which `no-literal-css` reads, and for an inline template when the
+ * settings say that angular-eslint hands it over as a file. Otherwise its text is all there is to check.
  */
-export function isComponentSource(node: AstNode): boolean {
+export function isComponentSource(context: Rule.RuleContext, node: AstNode): boolean {
   const text = isNodeType(node, NodeType.TemplateElement) ? node.parent : node;
   if (!isWholeText(text)) return false;
   const holder = isNodeType(text.parent, NodeType.ArrayExpression) ? text.parent?.parent : text.parent;
@@ -45,7 +46,8 @@ export function isComponentSource(node: AstNode): boolean {
 
   const name = getPropertyName(holder);
   if (name === MetadataKey.Styles) return isMetadata(holder);
-  return name === MetadataKey.Template && text.parent === holder && isMetadata(holder);
+  if (name !== MetadataKey.Template || !getSettings(context).inlineTemplates) return false;
+  return text.parent === holder && isMetadata(holder);
 }
 
 /**

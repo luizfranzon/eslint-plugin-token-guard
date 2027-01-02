@@ -274,7 +274,7 @@ The `strict` preset turns all of them on.
 | `no-inline-style` | `inlineAttribute`, `inlineScript`, `inlineMarkup` |
 | `no-repeated-br` | `repeatedBr` |
 
-Three settings are shared by all rules: `tokensFiles`, `breakpoints` and `externalVariables`.
+Three settings are shared by all rules: `tokensFiles`, `breakpoints` and `externalVariables`. Angular has one more, [`inlineTemplates`](docs/stacks/angular.md#2-configure).
 
 ```js
 {

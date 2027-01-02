@@ -34,7 +34,9 @@ export default [
 
 Change `tokensFiles` to the files where your tokens are. Paths are relative to where ESLint runs. Keep only the preset of the stylesheets you use, [`css`](css.md) or [`scss`](scss.md).
 
-**Already use angular-eslint?** Keep your config, and add only the `tokenGuard` and `settings` lines at the end. Inline templates are only checked with `processor: angular.processInlineTemplates`.
+**Already use angular-eslint?** Keep your config, and add only the `tokenGuard` and `settings` lines at the end.
+
+**Inline templates need the processor.** The `angular` preset counts on `processor: angular.processInlineTemplates` to read `template` in `@Component`, and skips its text in the class. If you cannot use the processor, add `inlineTemplates: false` to the `token-guard` settings: the text is then searched as a string, which finds less.
 
 ## 3. Run
 
@@ -119,7 +121,8 @@ It is a warning. When the content needs the breaks, say why above the first one:
 | Symptom | Fix |
 | --- | --- |
 | `.html` files are not checked | Add the `**/*.html` entry with `angular.templateParser` |
-| Inline templates are not checked | Add `processor: angular.processInlineTemplates` to the `**/*.ts` entry |
+| Inline templates are not checked | Add `processor: angular.processInlineTemplates` to the `**/*.ts` entry, or set `inlineTemplates: false` |
+| Problems of an inline template show twice | The processor is on without the `angular` preset; add the preset, or set `inlineTemplates: true` |
 | `Parsing error` in a `.ts` file | Set `tseslint.parser` for those files |
 | `.css` or `.scss` files are not checked | Add the preset for them: [CSS](css.md), [SCSS](scss.md) |
 

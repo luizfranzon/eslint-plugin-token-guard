@@ -45,12 +45,12 @@ function isStyleAttribute(_context: Rule.RuleContext, attribute: AstNode): boole
 }
 
 /** A string holding `<style>`, a `style` attribute or a CSS data URL. */
-function isStyleMarkup(_context: Rule.RuleContext, node: AstNode): boolean {
+function isStyleMarkup(context: Rule.RuleContext, node: AstNode): boolean {
   const isText = typeof node.value === 'string' || isNodeType(node, NodeType.TemplateElement);
   if (!isText) return false;
 
   const text = getStaticText(node);
-  return STYLE_MARKUP.test(text) && !isComponentSource(node);
+  return STYLE_MARKUP.test(text) && !isComponentSource(context, node);
 }
 
 /** `` `<p ${attrs} style="…">` ``: a tag whose pieces only make sense together. */

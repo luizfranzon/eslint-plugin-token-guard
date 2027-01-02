@@ -1,3 +1,4 @@
+import type { Rule } from 'eslint';
 import { ElementName, GlobalName, NodeType } from '../constants/enums.js';
 import { REPEATED_BREAK, TEXT_WRAPPER } from '../constants/patterns.js';
 import type { AstNode } from '../types/ast.js';
@@ -66,15 +67,15 @@ function findSiblings(element: AstNode): Siblings | undefined {
 }
 
 /** `'a<br><br>b'`, handed to `innerHTML`. */
-export function holdsBreakRun(node: AstNode): boolean {
+export function holdsBreakRun(context: Rule.RuleContext, node: AstNode): boolean {
   const isText = typeof node.value === 'string' || isNodeType(node, NodeType.TemplateElement);
   if (!isText || isNodeType(node, NodeType.JSXText) || !REPEATED_BREAK.test(getStaticText(node)))
     return false;
-  return !isComponentSource(node);
+  return !isComponentSource(context, node);
 }
 
 /** True for the first `<br>` of two or more in a row, so each run is reported once. */
-export function startsBreakRun(element: AstNode): boolean {
+export function startsBreakRun(_context: Rule.RuleContext, element: AstNode): boolean {
   if (!isLineBreak(element)) return false;
 
   const { visible, positions } = findSiblings(element) ?? {};
