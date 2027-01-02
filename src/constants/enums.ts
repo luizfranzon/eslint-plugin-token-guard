@@ -153,6 +153,21 @@ export enum TextAttribute {
   AriaDescription = 'aria-description',
 }
 
+/** Calls that compare the value they are given, and do nothing else with it. */
+export enum CompareMethod {
+  Includes = 'includes',
+  StartsWith = 'startsWith',
+  EndsWith = 'endsWith',
+  IndexOf = 'indexOf',
+  ToBe = 'toBe',
+  ToEqual = 'toEqual',
+  ToStrictEqual = 'toStrictEqual',
+  ToContain = 'toContain',
+  ToHaveAttribute = 'toHaveAttribute',
+  ToHaveStyle = 'toHaveStyle',
+  ToHaveValue = 'toHaveValue',
+}
+
 /** Names that hold a CSS selector. */
 export enum SelectorName {
   Selector = 'selector',

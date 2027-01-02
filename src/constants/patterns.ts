@@ -82,6 +82,9 @@ export const SENTENCE_START = /^([A-ZÀ-Ý][a-zà-ÿ]*)\s/;
 
 export const CSS_SYNTAX = /[[\]{}();]/;
 
+/** Rules, tags, class names and function calls. A bracket after a space belongs to the sentence. */
+export const CODE_SYNTAX = /[[\]{}<>;]|[\w-]\(/;
+
 /** Commas between the items of a list, not between the arguments of a function. */
 export const LIST_COMMA = /,(?![^()]*\))/;
 
@@ -170,6 +173,21 @@ export const MEDIA_QUERY =
 
 /** The colour of the browser around the page, in `{ name: 'theme-color', content: '#ff6600' }`. */
 export const BROWSER_COLOR_NAME = /^(?:theme-color|msapplication-\w*color)$/i;
+
+/** Elements with a size of their own, where `width="24px"` is `width="24"`. */
+export const DRAWN_ELEMENT =
+  /^(?:svg|rect|circle|ellipse|line|image|use|pattern|mask|filter|marker|symbol|foreignObject|img|canvas|video|iframe)$/;
+
+/** What is drawn inside these only cuts a shape out: its colour is never seen. */
+export const CUTTING_ELEMENT = /^(?:clipPath|mask)$/;
+
+/** The attributes that place and size them. */
+export const GEOMETRY_ATTRIBUTE = /^(?:width|height|[xy][12]?|c[xy]|r[xy]?)$/;
+
+/** `<option>` and `<mat-option>`, whose value is offered to the person. */
+export const OPTION_ELEMENT = /(?:^|-)option$/;
+
+export const COMPARISON = /^[!=]==?$/;
 
 /** The custom property a line declares, in CSS, style attributes and objects. */
 export const VARIABLE_DECLARATION = /(--[\w-]+)["']?\s*:/g;

@@ -388,3 +388,131 @@ describe('strings of Angular that are not design values', () => {
     expect(result?.messages.map(({ messageId }) => messageId)).toEqual([MessageId.Breakpoint]);
   });
 });
+
+/** Good code, and the real break that looks like it. */
+type Pair = [point: string, accepted: string[], reported: Array<[id: string, code: string]>];
+
+function describePairs(title: string, filePath: string, pairs: Pair[]): void {
+  describe(title, () => {
+    it.each(pairs)('%s', async (_point, accepted, reported) => {
+      for (const code of accepted) {
+        expect({ code, found: await findIds(code, filePath) }).toEqual({ code, found: [] });
+      }
+      for (const [id, code] of reported) expect(await findIds(code, filePath), code).toContain(id);
+    });
+  });
+}
+
+describePairs('templates: good code next to the break that looks like it', 'sample.html', [
+  [
+    'comparing with a value, and setting it',
+    [
+      '<p [class.wide]="size === \'400px\'" [class.red]="tone !== \'#ff0000\'">x</p>',
+      "@if (tone === '#ff6600') { x }",
+      "@switch (tone) { @case ('#ff6600') { x } }",
+      '<b (click)="log(tone.startsWith(\'#ff6600\'))">x</b>',
+    ],
+    [
+      [MessageId.Color, "<app-chip [tint]=\"size === '400px' ? '#ff6600' : tone\" />"],
+      [MessageId.Color, '<b (click)="pick(tone || \'#ff6600\')">x</b>'],
+    ],
+  ],
+  [
+    'a choice offered to the person, and one already made',
+    ['<option value="12px">x</option>', '<mat-option value="16px">x</mat-option>'],
+    [
+      [MessageId.Size, '<app-box value="16px" />'],
+      [MessageId.InlineAttribute, '<option value="a" style="color: red">x</option>'],
+    ],
+  ],
+  [
+    'the size of a drawing, and of a component',
+    ['<svg width="24px" height="24px" x="0px"><rect rx="2px" /></svg>', '<canvas width="320px"></canvas>'],
+    [
+      [MessageId.Size, '<app-map width="750px" />'],
+      [MessageId.Size, '<svg width="24px" class="m-[13px]"></svg>'],
+      [MessageId.Font, '<svg><text font-size="12px">x</text></svg>'],
+    ],
+  ],
+  [
+    'a shape that cuts another, and one that is seen',
+    [
+      '<svg><clipPath id="c"><path fill="#fff" /></clipPath></svg>',
+      '<svg><mask id="m"><g><rect fill="white" /></g></mask></svg>',
+    ],
+    [
+      [MessageId.Color, '<svg><g clip-path="url(#c)"><path fill="#fff" /></g></svg>'],
+      [MessageId.Color, '<svg><clipPath id="c" /><path fill="white" /></svg>'],
+    ],
+  ],
+  [
+    'a reference to a gradient, and a colour next to it',
+    ['<svg><path fill="url(#fade)" /></svg>', '<svg><path fill="url(#bad) none" /></svg>'],
+    [[MessageId.Color, '<svg><path fill="url(#fade) tomato" /></svg>']],
+  ],
+  [
+    'a sentence about a colour, and a style in words',
+    ['<app-chip [hint]="\'Please type a hex colour such as #ff6600\'" />'],
+    [
+      [MessageId.Color, '<app-chip [hint]="\'thin solid #ff6600\'" />'],
+      [MessageId.Color, '<app-chip [hint]="\'drop shadow around #ff6600\'" />'],
+    ],
+  ],
+  [
+    'reading a style, and writing it',
+    ['<b (click)="log(box.style.color)">x</b>', '<b (click)="on && log(box.style.color === \'red\')">x</b>'],
+    [[MessageId.InlineScript, '<b (click)="box.style.color = tone">x</b>']],
+  ],
+]);
+
+describePairs('classes: good code next to the break that looks like it', 'sample.ts', [
+  [
+    'asking about a value, and giving it',
+    [
+      "if (value === '#ff6600' || value != '12px' || list.includes('#fff')) go();",
+      "switch (value) { case 'rgb(0, 0, 0)': case '12px': go(); }",
+      "expect(el.style.color).toBe('#ff6600'); expect(css).toContain(`color: #ff6600`);",
+    ],
+    [
+      [MessageId.Color, "const tone = value === 'a' ? '#ff6600' : value;"],
+      [MessageId.Color, "switch (value) { case 'a': paint('#ff6600'); }"],
+      [MessageId.Color, "expect(paint('#ff6600')).toBe(true);"],
+    ],
+  ],
+  [
+    'a message that quotes a colour, and a colour',
+    [
+      "const text = 'Please verify it is a hex color (ex. #ffffff or ffffff).';",
+      "const text = 'Use 12px or #fff here';",
+    ],
+    [
+      [MessageId.Color, "const line = 'Solid thin #ffffff';"],
+      [MessageId.Color, "const line = 'drop shadow around #ffffff';"],
+      [MessageId.Color, "const name = 'card wide hero title text-[#ffffff]';"],
+      [MessageId.Color, "const css = 'some long words here { color: #ffffff }';"],
+    ],
+  ],
+  [
+    'waiting for a font, and drawing with it',
+    ["document.fonts.load('normal 1px Inter'); document.fonts.check('12px Inter');"],
+    [[MessageId.Size, "ctx.font = '12px Inter';"]],
+  ],
+  [
+    'a property called style, and the style of an element',
+    ["class A { style = 'modern'; set(look) { this.style = look; } }"],
+    [
+      [MessageId.InlineScript, 'class A { set(tone) { this.style.color = tone; } }'],
+      [MessageId.InlineScript, "class A { set() { this.style = 'color: red'; } }"],
+      [MessageId.InlineScript, 'class A { set(look) { this.el.style = look; } }'],
+    ],
+  ],
+  [
+    'the name of a variant, and a colour or a font',
+    ["class A { color = signal('red'); titleFont = signal('var(--font-body)'); }"],
+    [
+      [MessageId.Color, "class A { color = signal('tomato'); }"],
+      [MessageId.Font, "class A { titleFont = signal('Georgia'); }"],
+      [MessageId.Font, "class A { titleFont = 'Georgia'; }"],
+    ],
+  ],
+]);

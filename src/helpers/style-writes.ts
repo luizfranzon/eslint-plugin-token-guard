@@ -68,9 +68,16 @@ function isWritten(context: Rule.RuleContext, node: AstNode): boolean {
   return isStyleWriteCall(context, parent) || isWritten(context, parent);
 }
 
+/** `this.style = 'modern'`: a class may have a property with that name, unless it is given CSS. */
+function isOwnProperty(context: Rule.RuleContext, member: AstNode): boolean {
+  const { object, parent } = member;
+  if (object?.type !== 'ThisExpression' || parent?.left !== member) return false;
+  return !(foldString(context, parent.right)?.includes(':') ?? false);
+}
+
 export function isStyleMemberWrite(context: Rule.RuleContext, member: AstNode): boolean {
   const name = resolveMemberName(context, member);
-  return name === StyleName.Style && isWritten(context, member);
+  return name === StyleName.Style && isWritten(context, member) && !isOwnProperty(context, member);
 }
 
 /** The names `{ style }` and `{ nativeElement: { style: s } }` give to a style object. */

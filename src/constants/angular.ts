@@ -3,6 +3,7 @@ export enum AngularType {
   // template
   BoundText = 'BoundText',
   Content = 'Content',
+  SwitchBlockCase = 'SwitchBlockCase',
   LetDeclaration = 'LetDeclaration',
   Template = 'Template',
   Text = 'Text',

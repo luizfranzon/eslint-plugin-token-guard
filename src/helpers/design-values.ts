@@ -10,7 +10,7 @@ import { normalizeValue } from '../utils/text.js';
 import { findLiteralColors } from './data-urls.js';
 import { findLiteralSize } from './sizes.js';
 import { stripAllowedBreakpoints } from './breakpoints.js';
-import { describesMeasure, stripDimensions, stripReferences } from './prose.js';
+import { describesMeasure, isExplanation, stripDimensions, stripReferences } from './prose.js';
 import { stripTokenColors } from './token-expressions.js';
 import { resolveOptions, type ResolvedOptions } from './options.js';
 
@@ -22,6 +22,7 @@ export interface DesignValue {
 type Finder = (text: string, options: ResolvedOptions) => string | undefined;
 
 const findColor: Finder = (text, options) => {
+  if (isExplanation(text)) return undefined;
   const searched = stripTokenColors(stripReferences(text)).replace(LOCAL_REFERENCE, ' ');
   return findLiteralColors(searched).find((color) => !options.allowed.has(normalizeValue(color)));
 };

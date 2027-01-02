@@ -213,9 +213,12 @@ function convertLet({ name = '', value, sourceSpan }: AngularNode): AstNode {
 }
 
 /** The fields of a block hold template nodes or expressions; only the latter have a source of their own. */
-function convertPart(part: AngularNode): AstNode {
-  const isExpression = getAngularType(part) === AngularType.ASTWithSource;
-  return isExpression ? convertExpression(part) : convertNode(part);
+function convertPart(holder: string, part: AngularNode): AstNode {
+  if (getAngularType(part) !== AngularType.ASTWithSource) return convertNode(part);
+  const expression = convertExpression(part);
+  // `@case` compares, like the one of a script
+  if (holder !== AngularType.SwitchBlockCase) return expression;
+  return createNode(NodeType.SwitchCase, expression.range ?? [0, 0], { test: expression });
 }
 
 /** `@if`, `@for`, `@switch`, `@defer` and whatever comes next: a holder of other nodes. */
@@ -223,7 +226,7 @@ function convertBlock(block: AngularNode, type: string): AstNode {
   const fields = block as unknown as Record<string, AngularNode | AngularNode[] | null | undefined>;
   const parts = BLOCK_FIELDS.flatMap((field) => fields[field] ?? []);
   const names = new Map(block.item ? [[block.item.name ?? '', createItem(block.expression)]] : []);
-  const children = parts.map(convertPart);
+  const children = parts.map((part) => convertPart(type, part));
   return createNode(type as AngularType, toRange(block.sourceSpan), { children, names });
 }
 

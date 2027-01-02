@@ -333,8 +333,9 @@ function checkNamedValue(
 ): void {
   for (const { node, text, indirect } of resolveValues(state, value)) {
     const found = findNamedValue(state, name, text);
-    const mayNameVariant = (allowVariants || indirect) && isVariantName(text);
-    if (!found || state.checked.has(node) || mayNameVariant) continue;
+    if (!found || state.checked.has(node)) continue;
+    const mayNameVariant = (allowVariants || indirect) && found.messageId === MessageId.Color;
+    if (mayNameVariant && isVariantName(text)) continue;
     // a constant named after a colour is reported where it is declared
     const source = getMemberName(node) ?? getIdentifierName(node);
     if (source !== undefined && findNamedValue(state, source, text)) continue;
