@@ -1,0 +1,28 @@
+# Opens a pull request for each dependency with a new version, once a week.
+# GitHub reads this file from the default branch only.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Sao_Paulo
+    # without a lockfile, versions inside the range of package.json would not open anything
+    versioning-strategy: increase
+    open-pull-requests-limit: 10
+    groups:
+      # these only work together, at the same version
+      angular-eslint:
+        patterns: ['@angular-eslint/*']
+      vitest:
+        patterns: [vitest, '@vitest/*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Sao_Paulo
