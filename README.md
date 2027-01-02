@@ -61,6 +61,15 @@ Each guide has the install command, a config to copy and examples for that stack
 
 Presets add up: a React project with CSS Modules uses `react` and `css`. Vue and Svelte templates are [not checked](#limits).
 
+## Found a case it gets wrong?
+
+Please [open an issue](https://github.com/luizfranzon/eslint-plugin-token-guard/issues/new) if the plugin:
+
+- **misses** a hardcoded value or inline style, or
+- **reports** code that is fine.
+
+Each case becomes a test. [Reporting a case](docs/reporting-a-case.md) has a template to copy, two filled examples and what we need to fix it: the smallest code that shows the problem, what you expected, your config and the versions.
+
 ## How it works
 
 1. **You keep design values in token files**, for example CSS custom properties.
