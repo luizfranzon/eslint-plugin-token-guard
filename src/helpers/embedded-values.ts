@@ -5,7 +5,7 @@ import { CSS_COMMENT, CSS_SNIPPET, MARKUP_TAG, PAINT_ATTRIBUTE } from '../consta
 import { normalizeValue } from '../utils/text.js';
 import { findCssValues } from './css-source.js';
 import { findImageColors } from './data-urls.js';
-import type { DesignValue } from './design-values.js';
+import { excludeKnown, type DesignValue } from './design-values.js';
 import type { ResolvedOptions } from './options.js';
 import { findUtilityValues } from './utility-classes.js';
 
@@ -46,16 +46,6 @@ export function findImageValues(text: string, options: ResolvedOptions): DesignV
   if (!options.check[Category.Color]) return [];
   const color = findImageColors(text).find((value) => !options.allowed.has(normalizeValue(value)));
   return color === undefined ? [] : [{ messageId: MessageId.Color, value: color }];
-}
-
-/** Drops the values already in `known`, and repeated ones. */
-export function excludeKnown(found: DesignValue[], known: DesignValue[]): DesignValue[] {
-  const seen = new Set(known.map(({ value }) => value));
-  return found.filter(({ value }) => {
-    if (seen.has(value)) return false;
-    seen.add(value);
-    return true;
-  });
 }
 
 /**

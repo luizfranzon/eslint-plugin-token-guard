@@ -64,3 +64,13 @@ export function findDesignValues(text: string, options = resolveOptions()): Desi
   }
   return found;
 }
+
+/** Drops the values already in `known`, and repeated ones. */
+export function excludeKnown(found: DesignValue[], known: DesignValue[]): DesignValue[] {
+  const seen = new Set(known.map(({ value }) => value));
+  return found.filter(({ value }) => {
+    if (seen.has(value)) return false;
+    seen.add(value);
+    return true;
+  });
+}

@@ -14,7 +14,7 @@ import { parseCss } from '../parser/parse-css.js';
 import { decodeCssEscapes, normalizeValue } from '../utils/text.js';
 import { stripAllowedBreakpoints } from './breakpoints.js';
 import { checkDeclaration, type Declaration } from './css-values.js';
-import { findDesignValues, type DesignValue } from './design-values.js';
+import { excludeKnown, findDesignValues, type DesignValue } from './design-values.js';
 import type { ResolvedOptions } from './options.js';
 import { readScope, type SassScope } from './sass-scope.js';
 import { getVariableProperty, locateInSass, readSassArguments, type SassArgument } from './scss-rules.js';
@@ -187,8 +187,9 @@ function checkAtRule(node: AtRule, { options, scope }: Source): CssFinding[] {
     return isReported ? [locate(node, { messageId: MessageId.RemoteImport, value: node.params })] : [];
   }
   if (node.name === AtRuleName.Apply) {
-    const found = [...findDesignValues(node.params, options), ...findUtilityValues(node.params, options)];
-    return found.map((value) => locate(node, value));
+    const literals = findDesignValues(node.params, options);
+    const utilities = excludeKnown(findUtilityValues(node.params, options), literals);
+    return [...literals, ...utilities].map((value) => locate(node, value));
   }
   const isQuery = QUERIES.includes(node.name);
   if (!isQuery || !options.check[Category.Breakpoint] || !options.sizePatterns) return [];
