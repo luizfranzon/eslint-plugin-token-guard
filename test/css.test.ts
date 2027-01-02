@@ -41,6 +41,9 @@ tester.run(RuleName.NoLiteralCss, rule, {
   invalid: [
     { code: 'a { color: #ff0000; }', errors: [color] },
     { code: 'a { margin: 13PX; }', errors: [size] },
+    // one report for each value
+    { code: 'a { @apply text-[#ff6600]; }', errors: [color] },
+    { code: 'a { @apply text-[#ff6600] bg-[#0000ff] fill-[tomato]; }', errors: [color, color, color] },
     { code: 'a { width: 1e2px; }', errors: 1 },
     { code: 'a { color: color-mix(in srgb, red 50%, blue); }', errors: [color] },
     { code: 'a { color: CanvasText; background-color: Highlight; }', errors: [color, color] },

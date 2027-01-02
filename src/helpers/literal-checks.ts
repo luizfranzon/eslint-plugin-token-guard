@@ -54,15 +54,9 @@ import {
   type Folded,
 } from './constant-folding.js';
 import { findColorWords, findLiteralFallback } from './css-values.js';
-import { findDesignValues, type DesignValue } from './design-values.js';
+import { excludeKnown, findDesignValues, type DesignValue } from './design-values.js';
 import { isStyleTemplate, joinTemplate } from './css-templates.js';
-import {
-  excludeKnown,
-  findCssTextValues,
-  findEmbeddedValues,
-  findImageValues,
-  isCssText,
-} from './embedded-values.js';
+import { findCssTextValues, findEmbeddedValues, findImageValues, isCssText } from './embedded-values.js';
 import { findImportedValue } from './imported-values.js';
 import {
   findUnknownTokens,

@@ -7,8 +7,8 @@ import { findComponentStyles, isWholeText } from '../helpers/angular-component.j
 import { isAngularTemplate } from '../helpers/angular-template.js';
 import { foldConstant } from '../helpers/constant-folding.js';
 import { findCssValues, type CssFinding } from '../helpers/css-source.js';
-import { findDesignValues } from '../helpers/design-values.js';
-import { excludeKnown, findEmbeddedValues } from '../helpers/embedded-values.js';
+import { excludeKnown, findDesignValues } from '../helpers/design-values.js';
+import { findEmbeddedValues } from '../helpers/embedded-values.js';
 import { createState, findUnknownIn, type CheckState } from '../helpers/literal-checks.js';
 import { report } from '../helpers/report.js';
 import { isTokenFile } from '../helpers/settings.js';
