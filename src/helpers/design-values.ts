@@ -1,5 +1,11 @@
 import { Category, MessageId } from '../constants/enums.js';
-import { BRACKETED, BREAKPOINT, FIXED_DURATION, LOCAL_REFERENCE } from '../constants/patterns.js';
+import {
+  BRACKETED,
+  BREAKPOINT,
+  FIXED_DURATION,
+  LOCAL_REFERENCE,
+  MEDIA_QUERY,
+} from '../constants/patterns.js';
 import { normalizeValue } from '../utils/text.js';
 import { findLiteralColors } from './data-urls.js';
 import { findLiteralSize } from './sizes.js';
@@ -23,7 +29,9 @@ const findColor: Finder = (text, options) => {
 const findBreakpoint: Finder = (text) => BREAKPOINT.exec(text)?.[1];
 
 const findSize: Finder = (text, options) =>
-  describesMeasure(text) ? undefined : findLiteralSize(stripDimensions(text), options);
+  describesMeasure(text) || MEDIA_QUERY.test(text)
+    ? undefined
+    : findLiteralSize(stripDimensions(text), options);
 
 const findDuration: Finder = (text) => (describesMeasure(text) ? undefined : FIXED_DURATION.exec(text)?.[0]);
 

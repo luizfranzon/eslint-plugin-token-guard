@@ -1,3 +1,4 @@
+import { VARIABLE_BINDING } from '../constants/angular.js';
 import {
   BUILT_DECLARATION,
   CSS_COMMENT,
@@ -74,11 +75,19 @@ const loadDeclared = cacheBySource((source) => {
   };
 });
 
+/** What the other files of a component declare: its template sets the variables its stylesheet reads. */
+const loadSiblings = cacheBySource((source) => [
+  ...namesIn(source, VARIABLE_DECLARATION),
+  ...namesIn(source, VARIABLE_BINDING),
+  ...namesIn(source, VARIABLE_REGISTRATION),
+]);
+
 /** Undefined when the token files declare no custom property: then nothing can be called unknown. */
 export function loadKnownTokens(
   paths: string[],
   file: SourceFile,
   external: string[],
+  siblings: string[] = [],
 ): KnownTokens | undefined {
   const { declared, built } = loadDeclared(paths);
   if (declared.size === 0) return undefined;
@@ -87,6 +96,7 @@ export function loadKnownTokens(
   const parameters = namesIn(code, FUNCTION_PARAMETERS).join(' ');
   const local = [
     ...namesIn(code, VARIABLE_DECLARATION),
+    ...namesIn(code, VARIABLE_BINDING),
     ...namesIn(code, VARIABLE_REGISTRATION),
     ...namesIn(parameters, VARIABLE_NAME),
   ];
@@ -94,7 +104,7 @@ export function loadKnownTokens(
   const wildcards = external.filter((name) => name.endsWith(WILDCARD));
   return {
     declared,
-    local: new Set([...local, ...definedVars(code), ...exact]),
+    local: new Set([...local, ...definedVars(code), ...exact, ...loadSiblings(siblings)]),
     prefixes: [
       ...wildcards.map((name) => name.slice(0, -WILDCARD.length)),
       ...built,

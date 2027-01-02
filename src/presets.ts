@@ -24,6 +24,7 @@ const DEFINITIONS: Record<Preset, PresetDefinition> = {
     literal: { ignoreAttributes: ['client:media'] },
     files: ['**/*.{astro,js,jsx,ts,tsx}'],
   },
+  [Preset.Angular]: { files: ['**/*.{html,js,ts}'] },
   [Preset.Css]: { files: ['**/*.css'], only: [RuleId.NoLiteralCss], parser: cssParser },
   [Preset.Scss]: { files: ['**/*.scss'], only: [RuleId.NoLiteralCss], parser: scssParser },
 };

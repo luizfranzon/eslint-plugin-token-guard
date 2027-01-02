@@ -3,6 +3,13 @@ import { MessageId, NodeType, StyleName } from '../constants/enums.js';
 import { INLINE_STYLE_MESSAGES } from '../constants/messages.js';
 import { EVENT_HANDLER, HANDLER_STYLE_WRITE, STYLE_MARKUP } from '../constants/patterns.js';
 import { INLINE_STYLE_SCHEMA } from '../constants/schemas.js';
+import {
+  isComponentSource,
+  isHostStyle,
+  isHostStyleBinding,
+  isHostStyleHandler,
+} from '../helpers/angular-component.js';
+import { listen } from '../helpers/angular-template.js';
 import { foldVariants, isInnerPiece } from '../helpers/constant-folding.js';
 import { isCssVariableAttribute, isCssVariableCall, isCssVariableWrite } from '../helpers/css-variables.js';
 import { report } from '../helpers/report.js';
@@ -43,7 +50,7 @@ function isStyleMarkup(_context: Rule.RuleContext, node: AstNode): boolean {
   if (!isText) return false;
 
   const text = getStaticText(node);
-  return STYLE_MARKUP.test(text);
+  return STYLE_MARKUP.test(text) && !isComponentSource(node);
 }
 
 /** `` `<p ${attrs} style="…">` ``: a tag whose pieces only make sense together. */
@@ -126,6 +133,21 @@ const HANDLER_CHECK: InlineCheck = {
   isInline: isHandlerWrite,
 };
 
+const HOST_CHECK: InlineCheck = {
+  messageId: MessageId.InlineAttribute,
+  isInline: (context, property) => isHostStyle(property, allowsCssVariables(context)),
+};
+
+const HOST_HANDLER_CHECK: InlineCheck = {
+  messageId: MessageId.InlineScript,
+  isInline: (_context, property) => isHostStyleHandler(property),
+};
+
+const HOST_BINDING_CHECK: InlineCheck = {
+  messageId: MessageId.InlineAttribute,
+  isInline: (context, decorator) => isHostStyleBinding(context, decorator, allowsCssVariables(context)),
+};
+
 const ASSEMBLED_CHECK: InlineCheck = {
   messageId: MessageId.InlineMarkup,
   isInline: isAssembledMarkup,
@@ -168,9 +190,11 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
   const onText = reportWhen.bind(null, context, MARKUP_CHECK);
   const onDeclarator = reportAliasWrites.bind(null, context);
 
+  const onProperty = reportAny.bind(null, context, [HOST_CHECK, HOST_HANDLER_CHECK]);
+  const onDecorator = reportWhen.bind(null, context, HOST_BINDING_CHECK);
   const onFunction = reportParameterWrites.bind(null, context);
 
-  const listeners = {
+  return listen(context, {
     [NodeType.ArrowFunctionExpression]: onFunction,
     [NodeType.FunctionDeclaration]: onFunction,
     [NodeType.FunctionExpression]: onFunction,
@@ -185,8 +209,9 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
     [NodeType.TemplateLiteral]: onComposed,
     [NodeType.Literal]: onText,
     [NodeType.TemplateElement]: onText,
-  };
-  return listeners as unknown as Rule.RuleListener;
+    [NodeType.Property]: onProperty,
+    [NodeType.Decorator]: onDecorator,
+  });
 }
 
 export const noInlineStyle: Rule.RuleModule = {

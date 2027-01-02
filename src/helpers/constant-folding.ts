@@ -79,8 +79,9 @@ const TYPE_WRAPPERS: string[] = [
   NodeType.TSSatisfiesExpression,
 ];
 
-/** The expression under `x as T`, `x!` and `x satisfies T`. */
+/** The expression under `x as T`, `x!` and `x satisfies T`, or behind a name of an Angular template. */
 export function unwrapType(node: AstNode | undefined): AstNode | undefined {
+  if (node?.constant) return unwrapType(node.constant);
   return node && TYPE_WRAPPERS.includes(node.type) ? unwrapType(node.expression) : node;
 }
 
@@ -398,6 +399,7 @@ const foldSequence: Folder = (node, state) => {
 const foldLiteral: Folder = (node) => literal(node.value);
 
 const foldIdentifier: Folder = (node, state) => {
+  if (node.constant) return fold(node.constant, state);
   const variable = state.bound && findVariable(node, state);
   const given = variable && state.bound?.get(variable);
   if (given) return given;

@@ -10,7 +10,7 @@ Rejects hardcoded colours, sizes, fonts and inline styles, in markup, scripts, C
 
 ![ESLint 9+](https://img.shields.io/badge/ESLint-9%2B-4B32C3?logo=eslint&logoColor=white)
 ![Written in TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Works with Astro and React](https://img.shields.io/badge/works%20with-Astro%20%C2%B7%20React-3b4cca)
+![Works with Angular, Astro and React](https://img.shields.io/badge/works%20with-Angular%20%C2%B7%20Astro%20%C2%B7%20React-3b4cca)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-green)
 
 [Pick your stack](#pick-your-stack) · [Rules](#rules) · [Quick start](#quick-start) · [Presets](#presets) · [Configuration](#configuration) · [Agents](#using-it-with-coding-agents) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
@@ -55,6 +55,7 @@ Each guide has the install command, a config to copy and examples for that stack
 | **JavaScript** | `.js`, `.mjs`, `.cjs` | `recommended` | [Use with JavaScript](docs/stacks/javascript.md) |
 | **React** | `.tsx`, `.ts`, `.jsx`, `.js` | `react` | [Use with React](docs/stacks/react.md) |
 | **Astro** | `.astro` (template, frontmatter, `<script>`, `<style>`) and scripts | `astro` | [Use with Astro](docs/stacks/astro.md) |
+| **Angular** | Templates, in `.html` or inline, and component classes | `angular` | [Use with Angular](docs/stacks/angular.md) |
 | **CSS** | `.css`, CSS Modules | `css` | [Use with CSS](docs/stacks/css.md) |
 | **SCSS** | `.scss` | `scss` | [Use with SCSS](docs/stacks/scss.md) |
 
@@ -78,7 +79,7 @@ its job (...). Tokens with this value: var(--color-on-primary), var(--color-surf
 | Rule | In `recommended` | What it reports |
 | --- | --- | --- |
 | [`no-literal-values`](docs/rules/no-literal-values.md) | error | Literal colours, sizes and fonts in scripts, markup and imported JSON, and invented tokens |
-| [`no-literal-css`](docs/rules/no-literal-css.md) | error | The same in Astro `<style>` blocks, `.css` and `.scss` files |
+| [`no-literal-css`](docs/rules/no-literal-css.md) | error | The same in Astro `<style>` blocks, Angular `styles`, `.css` and `.scss` files |
 | [`no-inline-style`](docs/rules/no-inline-style.md) | error | Styles written in markup, from script or inside strings |
 | [`no-repeated-br`](docs/rules/no-repeated-br.md) | warn | `<br>` repeated to make space |
 
@@ -197,12 +198,13 @@ npx eslint src
 | `strict` | all four | every category | |
 | `react` | all four | default | Same as `recommended`, named for React projects |
 | `astro` | all four | default | Covers `.astro` and script files; accepts `client:media` |
+| `angular` | all four | default | Covers `.html` templates and script files ([guide](docs/stacks/angular.md)) |
 | `css` | `no-literal-css` | default | For `.css` files ([guide](docs/stacks/css.md)) |
 | `scss` | `no-literal-css` | default | For `.scss` files ([guide](docs/stacks/scss.md)) |
 
 In every preset `no-repeated-br` is a warning and the other rules are errors.
 
-To be strict in an Astro or React project, list `strict` after the other preset. When both presets give options to the same rule, the later one wins: `strict` after `astro` drops the `client:media` exception, so add it back through `ignoreAttributes` if you use it.
+To be strict in an Angular, Astro or React project, list `strict` after the other preset. When both presets give options to the same rule, the later one wins: `strict` after `astro` drops the `client:media` exception, so add it back through `ignoreAttributes` if you use it.
 
 ## Configuration
 
@@ -321,13 +323,14 @@ With `--no-inline-config` the comment that keeps a repeated `<br>` is ignored to
 | Symptom | Cause |
 | --- | --- |
 | `.tsx` or `.jsx` files are not checked | The config has no `files` entry for them; see the [React guide](docs/stacks/react.md) |
+| Angular templates are not checked | The parser or the processor of angular-eslint is missing; see the [Angular guide](docs/stacks/angular.md) |
 | `Parsing error` on a `.ts` file | `@typescript-eslint/parser` is not configured |
 | Token files are reported | `tokensFiles` is missing, or the path is not relative to where ESLint runs |
 | No token suggestion | The value differs from the token (`16px` and `1rem` are not converted), or the file does not use `--name: value`. A `$name` is only suggested in SCSS |
 | `.css` or `.scss` files are not checked | The `css` or `scss` preset is missing; see the [CSS](docs/stacks/css.md) or [SCSS](docs/stacks/scss.md) guide |
 | `red` is reported in a mixin that takes a variant | The mixin or its parameter is named like a colour; write the name in quotes (`'red'`) |
 | `Key "languageOptions": Unexpected key "parser"` | The `css` preset and `@eslint/css` cover the same files; keep one, see the [CSS guide](docs/stacks/css.md#with-eslintcss) |
-| A variable set by another file or a library is reported as unknown | Only token files and the current file are read; list it in `externalVariables` |
+| A variable set by another file or a library is reported as unknown | Only token files, the current file and, in Angular, the other files of the component are read; list it in `externalVariables` |
 | A size in a sentence is reported | Text is told apart from CSS by a capital first letter (`'Lens 50mm'`); for lower-case text use `ignoreAttributes` or `allowValues` |
 | `65ch` is reported | `ch` counts as a fixed size; leave it out of `units` |
 | Data such as `{ color: 'red' }` is reported | A named colour under a colour name counts; add it to `allowValues` |

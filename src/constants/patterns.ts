@@ -164,14 +164,22 @@ export const ALLOWED_VALUE =
 /** HTML and SVG elements start in lower case; components do not. */
 export const INTRINSIC_ELEMENT = /^[a-z]/;
 
+/** `(max-width: 600px)` alone, as `matchMedia` takes it. Like `@media`, it cannot use a variable. */
+export const MEDIA_QUERY =
+  /^\s*(?:(?:only|not|and|or|screen|print|all)\b\s*|,\s*|\((?:\s*[\d.]+[a-z]+\s*[<>]=?)?\s*(?:(?:min|max)-)?(?:width|height|orientation|hover|pointer|prefers-[a-z-]+)\b[^()]*\)\s*)+$/i;
+
+/** The colour of the browser around the page, in `{ name: 'theme-color', content: '#ff6600' }`. */
+export const BROWSER_COLOR_NAME = /^(?:theme-color|msapplication-\w*color)$/i;
+
 /** The custom property a line declares, in CSS, style attributes and objects. */
 export const VARIABLE_DECLARATION = /(--[\w-]+)["']?\s*:/g;
 
 /** `--color-#{$name}: …`: Sass declares every name that starts this way. */
 export const BUILT_DECLARATION = /(--[\w-]*)#\{[^{}]*\}(?:[\w-]|#\{[^{}]*\})*\s*:/g;
 
-/** A custom property declared by a script or by `@property`. */
-export const VARIABLE_REGISTRATION = /(?:setProperty\(\s*["'`]|@property\s+)(--[\w-]+)/g;
+/** A custom property declared by a script, `setStyle` being the one of Angular, or by `@property`. */
+export const VARIABLE_REGISTRATION =
+  /(?:setProperty\(\s*["'`]|setStyle\([^,()]*(?:\([^()]*\))?[^,()]*,\s*["'`]|@property\s+)(--[\w-]+)/g;
 
 /** The parameters of a custom function: `@function --double(--x)`. */
 export const FUNCTION_PARAMETERS = /@function\s+--[\w-]+\(([^)]*)\)/g;

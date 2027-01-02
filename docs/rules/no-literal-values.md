@@ -1,6 +1,6 @@
 # token-guard/no-literal-values
 
-Rejects design values written directly in JavaScript, TypeScript, JSX and Astro templates.
+Rejects design values written directly in JavaScript, TypeScript, JSX, Astro and Angular templates.
 
 ```js
 // fails

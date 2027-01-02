@@ -7,12 +7,15 @@ import {
   GlobalName,
   DurationName,
   FontName,
+  InputSetter,
   MessageId,
   NodeType,
   ScriptName,
+  SignalMethod,
   StyleName,
   ShadowName,
   StyleSetter,
+  StyleWriteMethod,
   VariableKind,
   ZIndexName,
 } from '../constants/enums.js';
@@ -69,7 +72,18 @@ import {
   type SourceFile,
   type TokenUse,
 } from './known-tokens.js';
-import { isBrowserAttribute, isExempt } from './exemptions.js';
+import { getBoundName, isComponentSource, readHostBinding } from './angular-component.js';
+import { findComponentFiles } from './component-files.js';
+import { isAddressData, isBrowserAttribute, isExempt } from './exemptions.js';
+import {
+  findNamedOwner,
+  getGiven,
+  getHolderAlias,
+  getProvidedName,
+  getReturned,
+  readHolder,
+  readInputDecorator,
+} from './held-values.js';
 import {
   findNamedColor,
   isFontFamilyFor,
@@ -77,6 +91,7 @@ import {
   isPaletteName,
   isVariantName,
 } from './named-checks.js';
+import { findUtilityValues } from './utility-classes.js';
 import { resolveOptions, type ResolvedOptions } from './options.js';
 import { report } from './report.js';
 import { resolveTokenFiles, getSettings } from './settings.js';
@@ -123,7 +138,12 @@ export function createState(context: Rule.RuleContext): CheckState {
   const paths = resolveTokenFiles(context);
   const { externalVariables = [] } = getSettings(context);
   const loadKnown = () =>
-    loadKnownTokens(paths, context.sourceCode as unknown as SourceFile, externalVariables);
+    loadKnownTokens(
+      paths,
+      context.sourceCode as unknown as SourceFile,
+      externalVariables,
+      findComponentFiles(context),
+    );
   return {
     context,
     options,
@@ -233,6 +253,7 @@ function checkColorValue(state: CheckState, value: AstNode | undefined): void {
 }
 
 function isIntrinsicAttribute(attribute: AstNode): boolean {
+  if (attribute.isDirectiveInput) return false;
   const element = attribute.parent?.name;
   if (typeof element !== 'object') return false;
   const name = getIdentifierName(element);
@@ -379,12 +400,29 @@ function resolvePropertyName(state: CheckState, property: AstNode): string {
   return written ?? (property.computed ? foldString(state.context, property.key) : undefined) ?? '';
 }
 
+/** `host: { '[attr.fill]': "'tomato'" }`, whose value is an expression in a string. */
+function checkHostBinding(state: CheckState, property: AstNode): void {
+  const { name, values } = readHostBinding(property) ?? {};
+  const node = property.value as AstNode | undefined;
+  if (name === undefined || !node) return;
+  for (const text of values ?? []) {
+    const found = findNamedValue(state, name, text);
+    if (found) reportLiteral(state, node, found.messageId, found.value);
+  }
+}
+
 export function checkProperty(state: CheckState, property: AstNode): void {
   // `const { color } = props` reads a value; its default is checked on its own
   if (isNodeType(property.parent, NodeType.ObjectPattern)) return;
+  if (isAddressData(property)) return;
+  checkHostBinding(state, property);
   const name = resolvePropertyName(state, property);
   const value = property.value as AstNode | undefined;
   if (checkStrictName(state, name, value)) return;
+
+  const provided = getProvidedName(property);
+  const given = getGiven(value);
+  if (provided !== undefined && given) checkHeld(state, provided, given);
 
   const judgedName = isRegisteredValue(property, name) ? ColorAttribute.Color : name;
   checkPalette(state, name, value);
@@ -445,15 +483,48 @@ function isPainted(state: CheckState, name: AstNode | undefined): boolean {
   return uses.some(isPaintUse);
 }
 
-/** The value an arrow function returns without a block. */
-function getReturned(node: AstNode | undefined): AstNode | undefined {
-  if (!isNodeType(node, NodeType.ArrowFunctionExpression)) return undefined;
-  const body = node?.body as AstNode | undefined;
-  return body?.type === 'BlockStatement' ? undefined : body;
+/** `brandColor = signal('tomato')`, in a class or in a `const`. */
+function checkHeld(state: CheckState, name: string, value: AstNode): void {
+  const isStep = STEP_PROP.test(name) && STEP_NAME.test(foldString(state.context, value) ?? '');
+  if (isStep || checkStrictName(state, name, value)) return;
+  checkPalette(state, name, value);
+  checkNamedValue(state, name, value, { allowVariants: true });
+}
+
+/** True when the value is a holder, such as a signal, and its contents were judged instead. */
+function checkHolder(
+  state: CheckState,
+  names: Array<string | undefined>,
+  node: AstNode | undefined,
+): boolean {
+  const values = readHolder(node);
+  const known = [...names, getHolderAlias(node)].filter((name) => name !== undefined);
+  for (const name of known) {
+    for (const value of values ?? []) checkHeld(state, name, value);
+  }
+  return values !== undefined;
+}
+
+/** `this.brandColor.set('tomato')`, `.update(() => 'tomato')` and `.next('tomato')` of a subject. */
+function checkHolderWrite(state: CheckState, call: AstNode): void {
+  const [given, ...others] = call.arguments ?? [];
+  if (!given || others.length > 0 || !isEnumValue(SignalMethod, getMemberName(call.callee))) return;
+  const owner = call.callee?.object;
+  const name = getMemberName(owner) ?? getIdentifierName(owner) ?? '';
+  checkNamedValue(state, name, getGiven(given), { allowVariants: true });
+}
+
+/** `ref.setInput('brandColor', 'tomato')` and `inputBinding('brandColor', () => 'tomato')`. */
+function checkInputCall(state: CheckState, call: AstNode): void {
+  const method = getMemberName(call.callee) ?? getIdentifierName(call.callee);
+  if (!isEnumValue(InputSetter, method)) return;
+  const [target, given] = call.arguments ?? [];
+  checkNamedValue(state, foldString(state.context, target) ?? '', getGiven(given), { allowVariants: true });
 }
 
 export function checkDeclarator(state: CheckState, declarator: AstNode): void {
   const name = getIdentifierName(declarator.id) ?? '';
+  checkHolder(state, [name], declarator.init);
   checkPalette(state, name, declarator.init);
   checkNamedValue(state, name, declarator.init);
   if (isPaletteName(name)) {
@@ -472,9 +543,11 @@ export function checkReturn(state: CheckState, statement: AstNode): void {
   let owner = statement.parent;
   while (owner && !FUNCTIONS.includes(owner.type)) owner = owner.parent;
 
-  const holder = owner?.parent;
-  const name = getIdentifierName(owner?.id ?? holder?.id) ?? (holder && getPropertyName(holder)) ?? '';
-  if (!isPaletteName(name)) return;
+  const holder = findNamedOwner(owner);
+  const written = getIdentifierName(owner?.id ?? holder?.id) ?? (holder && getPropertyName(holder));
+  const name = getProvidedName(holder) ?? written ?? '';
+  // `brandColor$` is how an observable is named
+  if (!isPaletteName(name.replace(/\$$/, ''))) return;
   checkNamedValue(state, ColorAttribute.Color, statement.argument, { allowVariants: true });
 }
 
@@ -488,8 +561,12 @@ export function checkDefault(state: CheckState, pattern: AstNode): void {
 
 /** `class Badge { color = 'tomato' }`. */
 export function checkField(state: CheckState, field: AstNode): void {
-  const name = getPropertyName(field) ?? '';
+  const name = getBoundName(field) ?? getPropertyName(field) ?? '';
   const value = field.value as AstNode | undefined;
+  const input = readInputDecorator(field);
+  if (input.value) checkHeld(state, name, input.value);
+  if (checkHolder(state, [name], value)) return;
+  if (input.alias !== undefined && value) checkHeld(state, input.alias, value);
   if (checkStrictName(state, name, value)) return;
   checkPalette(state, name, value);
   checkNamedValue(state, name, value, { allowVariants: true });
@@ -522,10 +599,14 @@ export function checkSetAttribute(state: CheckState, call: AstNode): void {
 
 /** `$(el).css('color', 'tomato')` and `gradient.addColorStop(0, 'tomato')`. */
 export function checkPaintCall(state: CheckState, call: AstNode): void {
+  checkHolderWrite(state, call);
+  checkInputCall(state, call);
   const method = getMemberName(call.callee) ?? '';
-  const [first, second] = call.arguments ?? [];
+  // `renderer.setStyle(el, 'color', 'tomato')` takes the element first
+  const isRenderer = method === StyleWriteMethod.SetStyle;
+  const [first, second] = (call.arguments ?? []).slice(isRenderer ? 1 : 0);
   if (method === CanvasMethod.AddColorStop) checkNamedValue(state, ColorAttribute.Color, second);
-  if (!isEnumValue(StyleSetter, method)) return;
+  if (!isRenderer && !isEnumValue(StyleSetter, method)) return;
 
   const name = foldString(state.context, first) ?? '';
   if (!checkStrictName(state, name, second)) checkNamedValue(state, name, second);
@@ -542,10 +623,14 @@ export function checkFontFace(state: CheckState, creation: AstNode): void {
 
 /** Values found in one of the written strings are already reported there. */
 function reportAssembled(state: CheckState, node: AstNode, folded: Folded[]): void {
+  const find = (text: string) => [
+    ...findDesignValues(text, state.options),
+    ...findUtilityValues(text, state.options),
+  ];
   const hidden = folded.flatMap(({ value, parts }) => {
-    const whole = findDesignValues(String(value), state.options);
+    const whole = find(String(value));
     if (whole.length === 0) return [];
-    const written = Array.from(new Set(parts)).flatMap((part) => findDesignValues(part, state.options));
+    const written = Array.from(new Set(parts)).flatMap(find);
     return excludeKnown(whole, written);
   });
   reportFound(state, node, excludeKnown(hidden, []));
@@ -624,7 +709,7 @@ export function checkCssTemplate(state: CheckState, template: AstNode): void {
 
 export function checkText(state: CheckState, node: AstNode): void {
   const isText = typeof node.value === 'string' || isNodeType(node, NodeType.TemplateElement);
-  if (!isText || state.checked.has(node)) return;
+  if (!isText || state.checked.has(node) || isComponentSource(node)) return;
 
   const text = getStaticText(node);
   if (!VALUE_HINT.test(text)) return;

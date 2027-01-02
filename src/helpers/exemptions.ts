@@ -5,9 +5,14 @@ import {
   IgnoredName,
   NodeType,
   SelectorMethod,
+  SelectorName,
+  SetAttributeMethod,
+  StyleSetter,
   TextAttribute,
 } from '../constants/enums.js';
+import { DATA_INPUT } from '../constants/angular.js';
 import {
+  BROWSER_COLOR_NAME,
   LINK_COMPONENT,
   NAVIGATION_METHOD,
   NAVIGATOR,
@@ -100,9 +105,17 @@ function isExemptArgument(call: AstNode, node: AstNode): boolean {
   const { callee } = call;
   const method = getMemberName(callee);
   if (isEnumValue(SelectorMethod, method)) return true;
+  if (isEnumValue(SetAttributeMethod, method)) {
+    // `setAttribute('title', '12px')` is the attribute written from a script
+    const name = getLiteralString(call.arguments?.[call.arguments.indexOf(node) - 1]);
+    return isEnumValue(TextAttribute, name) || (name !== undefined && DEFAULT_IGNORED.has(name));
+  }
 
   const called = getIdentifierName(callee) ?? '';
   if (SELECTOR_FUNCTION.test(called)) return true;
+
+  // `By.css('#add')`, in the tests of Angular
+  if (method === StyleSetter.Css && getIdentifierName(callee?.object) === 'By') return true;
 
   const owner = getIdentifierName(callee?.object) ?? getMemberName(callee?.object) ?? '';
   const navigates = NAVIGATOR.test(called) || (NAVIGATOR.test(owner) && NAVIGATION_METHOD.test(method ?? ''));
@@ -124,19 +137,41 @@ function isBrowserTheme(node: AstNode): boolean {
   return isThemeColor && (name === BrowserThemeName.Viewport || name === BrowserThemeName.Metadata);
 }
 
+/** `meta.updateTag({ name: 'theme-color', content: '#ff6600' })`. */
+function isBrowserColor(property: AstNode): boolean {
+  if (getPropertyName(property) !== 'content') return false;
+  const name = property.parent?.properties?.find((other) => getPropertyName(other) === 'name');
+  return BROWSER_COLOR_NAME.test(getLiteralString(name?.value as AstNode | undefined) ?? '');
+}
+
+/** `{ queryParams: { color: 'red' } }` is part of an address. */
+export function isAddressData(property: AstNode): boolean {
+  const holder = property.parent?.parent;
+  return isNodeType(holder, NodeType.Property) && getPropertyName(holder as AstNode) === DATA_INPUT;
+}
+
+/** `` $localize`12px` `` is text for people. */
+function isTranslated(node: AstNode): boolean {
+  const template = isNodeType(node, NodeType.TemplateElement) ? node.parent : node;
+  return getIdentifierName(template?.parent?.tag) === '$localize';
+}
+
 /** True for strings that are addresses, selectors or text rather than design values. */
 export function isExempt(node: AstNode, ignored = DEFAULT_IGNORED): boolean {
   const holder = findHolder(node);
   if (!holder) return false;
-  if (endsPath(node) || isBrowserTheme(node)) return true;
+  if (endsPath(node) || isBrowserTheme(node) || isTranslated(node)) return true;
 
   switch (holder.type) {
     case NodeType.JSXAttribute:
       return isExemptAttribute(holder, node, ignored);
     case NodeType.Property: {
       const key = getPropertyName(holder) ?? '';
+      if (isEnumValue(SelectorName, key) || isAddressData(holder) || isBrowserColor(holder)) return true;
       return ignored.has(key) || (key === FragmentName.Url && isFragment(node));
     }
+    case NodeType.PropertyDefinition:
+      return isEnumValue(SelectorName, getPropertyName(holder));
     case NodeType.CallExpression:
       return isExemptArgument(holder, node);
     case NodeType.BinaryExpression:
