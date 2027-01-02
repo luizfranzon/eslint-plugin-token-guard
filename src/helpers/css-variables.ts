@@ -8,11 +8,14 @@ import { foldString, resolveObject } from './constant-folding.js';
 import { getStaticText } from './static-values.js';
 import { isTokenExpression } from './token-expressions.js';
 
-function isVariableName(name: string | undefined): boolean {
+export function isVariableName(name: string | undefined): boolean {
   return name?.trim().startsWith(CSS_VARIABLE_PREFIX) ?? false;
 }
 
-function isHarmlessText(text: string): boolean {
+/** Stands for an expression in the text around it. */
+const RUNTIME_VALUE = '\0';
+
+export function isHarmlessText(text: string): boolean {
   return (
     TOKEN_REFERENCE.test(text) || PLAIN_AMOUNT.test(text) || isTokenExpression(text, { multiples: true })
   );
@@ -48,7 +51,7 @@ function isVariableDeclaration(declaration: string): boolean {
   return isVariableName(name) && isHarmlessText(rest.join(':'));
 }
 
-function isVariableText(text: string): boolean {
+export function isVariableText(text: string): boolean {
   const declarations = text.split(';');
   const filled = declarations.filter((declaration) => declaration.trim() !== '');
   return filled.length > 0 && filled.every(isVariableDeclaration);
@@ -62,12 +65,27 @@ export function isCssVariableObject(context: Rule.RuleContext, node: AstNode | u
   return properties.length > 0 && properties.every((property) => isVariableProperty(context, property));
 }
 
+/** `style="--x: {{ value }}"`: every declaration sets a variable, and what is written there is no literal. */
+function isVariableTemplate(context: Rule.RuleContext, template: AstNode | undefined): boolean {
+  if (!isNodeType(template, NodeType.TemplateLiteral)) return false;
+  const known = foldString(context, template);
+  if (known !== undefined) return isVariableText(known);
+  const text = (template?.quasis ?? []).map(getStaticText).join(RUNTIME_VALUE);
+  const declarations = text.split(';').filter((declaration) => declaration.trim() !== '');
+  return declarations.every((declaration) => {
+    const [name] = declaration.split(':');
+    return (
+      isVariableName(name) && (declaration.includes(RUNTIME_VALUE) || isVariableDeclaration(declaration))
+    );
+  });
+}
+
 /** `style="--x: 1"` and `style={{ '--x': value }}`. */
 export function isCssVariableAttribute(context: Rule.RuleContext, attribute: AstNode): boolean {
   const value = attribute.value as AstNode | undefined;
   const text = getLiteralString(value);
   if (text !== undefined) return isVariableText(text);
-  return isCssVariableObject(context, value?.expression);
+  return isVariableTemplate(context, value?.expression) || isCssVariableObject(context, value?.expression);
 }
 
 /** `'var(--x)'`, or a choice between two of them. */
@@ -98,11 +116,13 @@ function isAcceptedCall(context: Rule.RuleContext, method: AstNode): boolean {
   return isVariable ? isHarmlessValue(context, second) : isTokenReference(context, second);
 }
 
-/** `$(el).css('--x', value)`. */
+/** `$(el).css('--x', value)` and `renderer.setStyle(el, '--x', value)`. */
 export function isCssVariableCall(context: Rule.RuleContext, call: AstNode): boolean {
-  const [first, second] = call.arguments ?? [];
-  if (getMemberName(call.callee) !== StyleSetter.Css) return false;
-  if (!second) return isCssVariableObject(context, first);
+  const method = getMemberName(call.callee);
+  const isRenderer = method === StyleWriteMethod.SetStyle || method === StyleWriteMethod.RemoveStyle;
+  const [first, second] = (call.arguments ?? []).slice(isRenderer ? 1 : 0);
+  if (method !== StyleSetter.Css && !isRenderer) return false;
+  if (!second && !isRenderer) return isCssVariableObject(context, first);
   return isVariableName(foldString(context, first)) && isHarmlessValue(context, second);
 }
 

@@ -1,7 +1,7 @@
 import type { ESLint, Linter } from 'eslint';
 import { cssParser, scssParser } from './parser/css-parser.js';
 import { Category, PluginInfo, Preset, RuleId, Severity } from './constants/enums.js';
-import type { InlineStyleOptions, LiteralValueOptions } from './types/options.js';
+import type { InlineStyleOptions, LiteralValueOptions, PluginSettings } from './types/options.js';
 
 interface PresetDefinition {
   literal?: LiteralValueOptions;
@@ -10,6 +10,7 @@ interface PresetDefinition {
   /** Rules of the preset; every rule when left out. */
   only?: RuleId[];
   parser?: Linter.Parser;
+  settings?: PluginSettings;
 }
 
 const categories = Object.values(Category);
@@ -24,6 +25,7 @@ const DEFINITIONS: Record<Preset, PresetDefinition> = {
     literal: { ignoreAttributes: ['client:media'] },
     files: ['**/*.{astro,js,jsx,ts,tsx}'],
   },
+  [Preset.Angular]: { files: ['**/*.{html,js,ts}'], settings: { inlineTemplates: true } },
   [Preset.Css]: { files: ['**/*.css'], only: [RuleId.NoLiteralCss], parser: cssParser },
   [Preset.Scss]: { files: ['**/*.scss'], only: [RuleId.NoLiteralCss], parser: scssParser },
 };
@@ -33,7 +35,7 @@ function toEntry(options: object | undefined): Linter.RuleEntry {
 }
 
 function buildPreset(plugin: ESLint.Plugin, preset: Preset): Linter.Config[] {
-  const { literal, inline, files, parser, only = Object.values(RuleId) } = DEFINITIONS[preset];
+  const { literal, inline, files, parser, settings, only = Object.values(RuleId) } = DEFINITIONS[preset];
   const entries: Record<RuleId, Linter.RuleEntry> = {
     [RuleId.NoLiteralValues]: toEntry(literal),
     [RuleId.NoInlineStyle]: toEntry(inline),
@@ -49,6 +51,7 @@ function buildPreset(plugin: ESLint.Plugin, preset: Preset): Linter.Config[] {
   };
   if (files) config.files = files;
   if (parser) config.languageOptions = { parser };
+  if (settings) config.settings = { [PluginInfo.Namespace]: settings };
   return [config];
 }
 

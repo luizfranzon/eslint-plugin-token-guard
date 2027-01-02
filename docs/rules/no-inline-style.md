@@ -35,6 +35,19 @@ el.innerHTML = '<b style="color: red">x</b>'; // any string carrying CSS, data U
 const a = <p {...{ style: 'margin: 0' }} />;
 ```
 
+## Angular
+
+```html
+<!-- fails -->
+<p style="display: none"></p>
+<p [style.color]="tone" [ngStyle]="styles"></p>
+
+<!-- passes -->
+<p [class.is-open]="open" [style.--progress]="value"></p>
+```
+
+`host: { '[style.color]': '…' }`, `@HostBinding('style.color')` and `renderer.setStyle(el, 'color', x)` are reported too. Setup: [Angular](../stacks/angular.md).
+
 ## Options
 
 ```js

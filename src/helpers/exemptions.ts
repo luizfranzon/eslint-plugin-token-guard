@@ -1,16 +1,28 @@
 import {
   BrowserThemeName,
+  ColorAttribute,
+  CompareMethod,
   FragmentName,
   GlobalName,
   IgnoredName,
   NodeType,
   SelectorMethod,
+  SelectorName,
+  SetAttributeMethod,
+  StyleSetter,
   TextAttribute,
 } from '../constants/enums.js';
+import { DATA_INPUT } from '../constants/angular.js';
 import {
+  BROWSER_COLOR_NAME,
+  COMPARISON,
+  CUTTING_ELEMENT,
+  DRAWN_ELEMENT,
+  GEOMETRY_ATTRIBUTE,
   LINK_COMPONENT,
   NAVIGATION_METHOD,
   NAVIGATOR,
+  OPTION_ELEMENT,
   PATH_START,
   SELECTOR_FUNCTION,
   URL_FRAGMENT,
@@ -73,6 +85,18 @@ function isColorInput(attribute: AstNode): boolean {
   return written === 'color';
 }
 
+/** `<clipPath><path fill="#fff" /></clipPath>`, as design tools export it. */
+function isCutOut(attribute: AstNode): boolean {
+  if (!isEnumValue(ColorAttribute, getAttributeName(attribute))) return false;
+  let holder = attribute.parent?.parent?.parent;
+  while (holder) {
+    const name = getIdentifierName(holder.openingElement?.name as AstNode | undefined) ?? '';
+    if (CUTTING_ELEMENT.test(name)) return true;
+    holder = holder.parent;
+  }
+  return false;
+}
+
 /** Attributes the browser reads outside CSS, where `var()` does not work. */
 export function isBrowserAttribute(attribute: AstNode): boolean {
   const name = getAttributeName(attribute);
@@ -84,14 +108,22 @@ export function isBrowserAttribute(attribute: AstNode): boolean {
     case 'input':
       return (name === 'value' || name === 'defaultValue') && isColorInput(attribute);
     default:
-      return false;
+      return isCutOut(attribute);
   }
+}
+
+/** `<svg width="24px">`, the size of a drawing, and `<option value="12px">`, a choice for the person. */
+function isElementData(element: string, name: string): boolean {
+  if (OPTION_ELEMENT.test(element)) return name === 'value';
+  return DRAWN_ELEMENT.test(element) && GEOMETRY_ATTRIBUTE.test(name);
 }
 
 function isExemptAttribute(attribute: AstNode, node: AstNode, ignored: ReadonlySet<string>): boolean {
   const name = getAttributeName(attribute) ?? '';
   if (ignored.has(name) || isEnumValue(TextAttribute, name) || isBrowserAttribute(attribute)) return true;
-  const isLink = LINK_COMPONENT.test(getElementName(attribute));
+  const element = getElementName(attribute);
+  if (isElementData(element, name)) return true;
+  const isLink = LINK_COMPONENT.test(element);
   return isLink && name === FragmentName.To && isFragment(node);
 }
 
@@ -99,10 +131,21 @@ function isExemptAttribute(attribute: AstNode, node: AstNode, ignored: ReadonlyS
 function isExemptArgument(call: AstNode, node: AstNode): boolean {
   const { callee } = call;
   const method = getMemberName(callee);
-  if (isEnumValue(SelectorMethod, method)) return true;
+  if (isEnumValue(SelectorMethod, method) || isEnumValue(CompareMethod, method)) return true;
+  if (isEnumValue(SetAttributeMethod, method)) {
+    // `setAttribute('title', '12px')` is the attribute written from a script
+    const name = getLiteralString(call.arguments?.[call.arguments.indexOf(node) - 1]);
+    return isEnumValue(TextAttribute, name) || (name !== undefined && DEFAULT_IGNORED.has(name));
+  }
+
+  // `document.fonts.load('1px Inter')` waits for a font, whatever the size
+  if (getMemberName(callee?.object) === 'fonts' && (method === 'load' || method === 'check')) return true;
 
   const called = getIdentifierName(callee) ?? '';
   if (SELECTOR_FUNCTION.test(called)) return true;
+
+  // `By.css('#add')`, in the tests of Angular
+  if (method === StyleSetter.Css && getIdentifierName(callee?.object) === 'By') return true;
 
   const owner = getIdentifierName(callee?.object) ?? getMemberName(callee?.object) ?? '';
   const navigates = NAVIGATOR.test(called) || (NAVIGATOR.test(owner) && NAVIGATION_METHOD.test(method ?? ''));
@@ -124,23 +167,45 @@ function isBrowserTheme(node: AstNode): boolean {
   return isThemeColor && (name === BrowserThemeName.Viewport || name === BrowserThemeName.Metadata);
 }
 
+/** `meta.updateTag({ name: 'theme-color', content: '#ff6600' })`. */
+function isBrowserColor(property: AstNode): boolean {
+  if (getPropertyName(property) !== 'content') return false;
+  const name = property.parent?.properties?.find((other) => getPropertyName(other) === 'name');
+  return BROWSER_COLOR_NAME.test(getLiteralString(name?.value as AstNode | undefined) ?? '');
+}
+
+/** `{ queryParams: { color: 'red' } }` is part of an address. */
+export function isAddressData(property: AstNode): boolean {
+  const holder = property.parent?.parent;
+  return isNodeType(holder, NodeType.Property) && getPropertyName(holder as AstNode) === DATA_INPUT;
+}
+
+/** `` $localize`12px` `` is text for people. */
+function isTranslated(node: AstNode): boolean {
+  const template = isNodeType(node, NodeType.TemplateElement) ? node.parent : node;
+  return getIdentifierName(template?.parent?.tag) === '$localize';
+}
+
 /** True for strings that are addresses, selectors or text rather than design values. */
 export function isExempt(node: AstNode, ignored = DEFAULT_IGNORED): boolean {
   const holder = findHolder(node);
   if (!holder) return false;
-  if (endsPath(node) || isBrowserTheme(node)) return true;
+  if (endsPath(node) || isBrowserTheme(node) || isTranslated(node)) return true;
 
   switch (holder.type) {
     case NodeType.JSXAttribute:
       return isExemptAttribute(holder, node, ignored);
     case NodeType.Property: {
       const key = getPropertyName(holder) ?? '';
+      if (isEnumValue(SelectorName, key) || isAddressData(holder) || isBrowserColor(holder)) return true;
       return ignored.has(key) || (key === FragmentName.Url && isFragment(node));
     }
+    case NodeType.PropertyDefinition:
+      return isEnumValue(SelectorName, getPropertyName(holder));
     case NodeType.CallExpression:
       return isExemptArgument(holder, node);
     case NodeType.BinaryExpression:
-      return isHash(holder.left) || isHash(holder.right);
+      return COMPARISON.test(holder.operator ?? '') || isHash(holder.left) || isHash(holder.right);
     case NodeType.AssignmentExpression:
       return isHash(holder.left);
     // the address of a module
@@ -150,7 +215,8 @@ export function isExempt(node: AstNode, ignored = DEFAULT_IGNORED): boolean {
     case NodeType.ExportAllDeclaration:
       return true;
     case NodeType.SwitchCase:
-      return isHash(holder.parent?.discriminant);
+      // `case 'rgb(0, 0, 0)':` asks about a colour
+      return true;
     default:
       return false;
   }

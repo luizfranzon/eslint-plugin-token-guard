@@ -1,6 +1,6 @@
 export enum PluginInfo {
   Name = 'eslint-plugin-token-guard',
-  Version = '0.3.0',
+  Version = '0.4.0',
   Namespace = 'token-guard',
 }
 
@@ -59,6 +59,7 @@ export enum NodeType {
   BinaryExpression = 'BinaryExpression',
   CallExpression = 'CallExpression',
   ConditionalExpression = 'ConditionalExpression',
+  Decorator = 'Decorator',
   ExportAllDeclaration = 'ExportAllDeclaration',
   ExportNamedDeclaration = 'ExportNamedDeclaration',
   FunctionDeclaration = 'FunctionDeclaration',
@@ -74,6 +75,7 @@ export enum NodeType {
   JSXExpressionContainer = 'JSXExpressionContainer',
   JSXIdentifier = 'JSXIdentifier',
   JSXNamespacedName = 'JSXNamespacedName',
+  JSXOpeningElement = 'JSXOpeningElement',
   JSXSpreadAttribute = 'JSXSpreadAttribute',
   JSXText = 'JSXText',
   Literal = 'Literal',
@@ -100,6 +102,7 @@ export enum NodeType {
   TSSatisfiesExpression = 'TSSatisfiesExpression',
   UnaryExpression = 'UnaryExpression',
   UpdateExpression = 'UpdateExpression',
+  VariableDeclaration = 'VariableDeclaration',
   VariableDeclarator = 'VariableDeclarator',
 }
 
@@ -150,6 +153,27 @@ export enum TextAttribute {
   AriaDescription = 'aria-description',
 }
 
+/** Calls that compare the value they are given, and do nothing else with it. */
+export enum CompareMethod {
+  Includes = 'includes',
+  StartsWith = 'startsWith',
+  EndsWith = 'endsWith',
+  IndexOf = 'indexOf',
+  ToBe = 'toBe',
+  ToEqual = 'toEqual',
+  ToStrictEqual = 'toStrictEqual',
+  ToContain = 'toContain',
+  ToHaveAttribute = 'toHaveAttribute',
+  ToHaveStyle = 'toHaveStyle',
+  ToHaveValue = 'toHaveValue',
+}
+
+/** Names that hold a CSS selector. */
+export enum SelectorName {
+  Selector = 'selector',
+  HostSelector = 'hostSelector',
+}
+
 /** Names that hold an address, so `#add` under them is an anchor. */
 export enum FragmentName {
   To = 'to',
@@ -170,6 +194,10 @@ export enum SelectorMethod {
   Closest = 'closest',
   Matches = 'matches',
   Locator = 'locator',
+  // of the test harnesses of Angular
+  LocatorFor = 'locatorFor',
+  LocatorForAll = 'locatorForAll',
+  LocatorForOptional = 'locatorForOptional',
 }
 
 export enum StyleName {
@@ -178,6 +206,10 @@ export enum StyleName {
   Animate = 'animate',
   CreateElement = 'createElement',
   KeyframeEffect = 'KeyframeEffect',
+  NgStyle = 'ngStyle',
+  Sanitize = 'sanitize',
+  /** `SecurityContext.STYLE`. */
+  StyleContext = 'STYLE',
 }
 
 /** Functions that build an element from a tag or component and its props. */
@@ -190,6 +222,8 @@ export enum ElementFactory {
 }
 
 export enum StylesheetMethod {
+  /** Of Angular's `DomSanitizer`: what it returns can only become a style. */
+  TrustStyle = 'bypassSecurityTrustStyle',
   InsertRule = 'insertRule',
   ReplaceSync = 'replaceSync',
 }
@@ -229,6 +263,9 @@ export enum VariableKind {
 export enum StyleWriteMethod {
   SetProperty = 'setProperty',
   RemoveProperty = 'removeProperty',
+  /** Of Angular's `Renderer2`, which takes the element first. */
+  SetStyle = 'setStyle',
+  RemoveStyle = 'removeStyle',
 }
 
 export enum SetAttributeMethod {
@@ -296,6 +333,7 @@ export enum DurationName {
 
 export enum ElementName {
   Br = 'br',
+  NgTemplate = 'ng-template',
 }
 
 export enum ParserName {
@@ -350,6 +388,7 @@ export enum Preset {
   Strict = 'strict',
   React = 'react',
   Astro = 'astro',
+  Angular = 'angular',
   Css = 'css',
   Scss = 'scss',
 }
@@ -425,4 +464,44 @@ export enum MathMethod {
 export enum ScriptName {
   InitialValue = 'initialValue',
   RegisterProperty = 'registerProperty',
+}
+
+/** Functions and classes that hold a value for others to read: `color = signal('tomato')`. */
+export enum HolderName {
+  Signal = 'signal',
+  Model = 'model',
+  Input = 'input',
+  Computed = 'computed',
+  LinkedSignal = 'linkedSignal',
+  ToSignal = 'toSignal',
+  Resource = 'resource',
+  RxResource = 'rxResource',
+  HttpResource = 'httpResource',
+  InjectionToken = 'InjectionToken',
+  BehaviorSubject = 'BehaviorSubject',
+  Of = 'of',
+}
+
+/** Methods that give back the same value, only to be read. */
+export enum ReadOnlyMethod {
+  AsReadonly = 'asReadonly',
+  AsObservable = 'asObservable',
+}
+
+/** Where a provider of Angular keeps the value of its token. */
+export enum ProviderKey {
+  UseValue = 'useValue',
+  UseFactory = 'useFactory',
+}
+
+export enum SignalMethod {
+  Next = 'next',
+  Set = 'set',
+  Update = 'update',
+}
+
+/** Calls that give an input its value from a script: `ref.setInput('tint', x)`, `inputBinding('tint', () => x)`. */
+export enum InputSetter {
+  SetInput = 'setInput',
+  InputBinding = 'inputBinding',
 }

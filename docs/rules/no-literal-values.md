@@ -1,6 +1,6 @@
 # token-guard/no-literal-values
 
-Rejects design values written directly in JavaScript, TypeScript, JSX and Astro templates.
+Rejects design values written directly in JavaScript, TypeScript, JSX, Astro and Angular templates.
 
 ```js
 // fails
@@ -39,6 +39,17 @@ el.setAttribute('bgcolor', 'tomato');
 - Expressions made only of tokens, such as `'calc(var(--text-body) * var(--ratio))'`.
 - The name of a step on a component: `<Text fontSize="lg">`. A CSS keyword such as `small` or `bold` is still reported.
 - A capitalised product name: `{ brand: 'Coral' }`.
+
+A value that is compared, quoted or never seen is not reported either:
+
+```jsx
+if (tone === '#ff6600') show(); // also `case`, `includes` and `expect(tone).toBe(…)`
+throw new Error('Please type a hex colour such as #ff6600');
+matchMedia('(max-width: 600px)'); // as in `@media`, unless the `breakpoint` category is on
+<svg width="24px" height="24px" />;
+<clipPath id="a"><path fill="#fff" /></clipPath>;
+<option value="12px">12px</option>;
+```
 
 ## Options
 

@@ -2,6 +2,7 @@ import type { Rule } from 'eslint';
 import { NodeType } from '../constants/enums.js';
 import { LITERAL_VALUE_MESSAGES } from '../constants/messages.js';
 import { LITERAL_VALUE_SCHEMA } from '../constants/schemas.js';
+import { listen } from '../helpers/angular-template.js';
 import {
   checkAccumulated,
   checkAssignment,
@@ -53,7 +54,7 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
     checkComposed(state, call);
   };
 
-  const listeners = {
+  return listen(context, {
     [NodeType.JSXAttribute]: onAttribute,
     [NodeType.Property]: onProperty,
     [NodeType.Literal]: onText,
@@ -75,8 +76,7 @@ function createListeners(context: Rule.RuleContext): Rule.RuleListener {
       checkFontFace(state, creation);
       checkEntries(state, creation);
     },
-  };
-  return listeners as Rule.RuleListener;
+  });
 }
 
 export const noLiteralValues: Rule.RuleModule = {

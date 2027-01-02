@@ -1,6 +1,6 @@
 # token-guard/no-literal-css
 
-Rejects literal design values in the `<style>` blocks of Astro files and in `.css` and `.scss` files.
+Rejects literal design values in the `<style>` blocks of Astro files and Angular templates, in the `styles` of Angular components and in `.css` and `.scss` files.
 
 ```css
 /* fails */
@@ -12,13 +12,15 @@ Rejects literal design values in the `<style>` blocks of Astro files and in `.cs
 
 ## Setup
 
-`<style>` in `.astro` files works with the `recommended`, `strict` and `astro` presets. For `.css` and `.scss` files, add the `css` and `scss` presets:
+`<style>` in `.astro` files works with the `recommended`, `strict` and `astro` presets, and Angular templates and `styles` with the `angular` preset. For `.css` and `.scss` files, add the `css` and `scss` presets:
 
 ```js
 import tokenGuard from 'eslint-plugin-token-guard';
 
 export default [...tokenGuard.configs.recommended, ...tokenGuard.configs.css, ...tokenGuard.configs.scss];
 ```
+
+Full setup, step by step: [CSS](../stacks/css.md), [SCSS](../stacks/scss.md), [Astro](../stacks/astro.md) and [Angular](../stacks/angular.md).
 
 The presets bring their own small parser, so no other package is needed, and `/* eslint-disable */` comments work, as does `// eslint-disable-next-line` in SCSS. With [`@eslint/css`](https://github.com/eslint/css), turn the rule on in your own `language: 'css/css'` block instead of using the preset.
 

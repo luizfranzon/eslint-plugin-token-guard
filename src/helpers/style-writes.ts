@@ -68,21 +68,35 @@ function isWritten(context: Rule.RuleContext, node: AstNode): boolean {
   return isStyleWriteCall(context, parent) || isWritten(context, parent);
 }
 
+/** `this.style = 'modern'`: a class may have a property with that name, unless it is given CSS. */
+function isOwnProperty(context: Rule.RuleContext, member: AstNode): boolean {
+  const { object, parent } = member;
+  if (object?.type !== 'ThisExpression' || parent?.left !== member) return false;
+  return !(foldString(context, parent.right)?.includes(':') ?? false);
+}
+
 export function isStyleMemberWrite(context: Rule.RuleContext, member: AstNode): boolean {
   const name = resolveMemberName(context, member);
-  return name === StyleName.Style && isWritten(context, member);
+  return name === StyleName.Style && isWritten(context, member) && !isOwnProperty(context, member);
+}
+
+/** The names `{ style }` and `{ nativeElement: { style: s } }` give to a style object. */
+function findStyleNames(pattern: AstNode): AstNode[] {
+  return (pattern.properties ?? []).flatMap((property) => {
+    const name = property.value as AstNode | undefined;
+    if (!name) return [];
+    if (isNodeType(name, NodeType.ObjectPattern)) return findStyleNames(name);
+    return getPropertyName(property) === StyleName.Style && isNodeType(name, NodeType.Identifier)
+      ? [name]
+      : [];
+  });
 }
 
 /** The names `const s = el.style` or `const { style: s } = el` give to a style object. */
 function findAliases(context: Rule.RuleContext, declarator: AstNode): AstNode[] {
   const { id, init } = declarator;
   if (isNodeType(id, NodeType.Identifier) && id) return isStyleObject(context, init) ? [id] : [];
-  if (!isNodeType(id, NodeType.ObjectPattern)) return [];
-
-  const properties = id?.properties ?? [];
-  const styles = properties.filter((property) => getPropertyName(property) === StyleName.Style);
-  const names = styles.map((property) => property.value as AstNode | undefined);
-  return names.filter((name) => name !== undefined).filter((name) => isNodeType(name, NodeType.Identifier));
+  return id && isNodeType(id, NodeType.ObjectPattern) ? findStyleNames(id) : [];
 }
 
 function isStyleObject(context: Rule.RuleContext, node: AstNode | undefined): boolean {
@@ -129,9 +143,11 @@ export function findParameterWrites(context: Rule.RuleContext, written: AstNode)
   if (parameters.length === 0) return [];
 
   const calls = findCallArguments(context, written);
-  const styles = parameters.filter((parameter, index) => {
-    if (!isNodeType(parameter, NodeType.Identifier)) return false;
-    return isStyleType(parameter) || calls.some((given) => isStyleObject(context, given[index]));
+  const styles = parameters.flatMap((parameter, index) => {
+    if (isNodeType(parameter, NodeType.ObjectPattern)) return findStyleNames(parameter);
+    if (!isNodeType(parameter, NodeType.Identifier)) return [];
+    const isStyle = isStyleType(parameter) || calls.some((given) => isStyleObject(context, given[index]));
+    return isStyle ? [parameter] : [];
   });
   if (styles.length === 0) return [];
 
@@ -145,13 +161,16 @@ export function findParameterWrites(context: Rule.RuleContext, written: AstNode)
   return uses.filter((use) => !isAssignmentTarget(use) && isWritten(context, use));
 }
 
-/** The name and value of `setAttribute(name, value)` or `setAttributeNS(namespace, name, value)`. */
+/**
+ * The name and value of `setAttribute(name, value)`, `setAttributeNS(namespace, name, value)` or
+ * Angular's `renderer.setAttribute(el, name, value)`.
+ */
 export function getSetAttributeArguments(context: Rule.RuleContext, call: AstNode): [AstNode?, AstNode?] {
   const method = resolveMemberName(context, call.callee);
   if (!isEnumValue(SetAttributeMethod, method)) return [];
 
-  const position = method === SetAttributeMethod.SetAttributeNS ? 1 : 0;
   const given = call.arguments ?? [];
+  const position = method === SetAttributeMethod.SetAttributeNS || given.length > 2 ? 1 : 0;
   return [given[position], given[position + 1]];
 }
 
@@ -160,7 +179,7 @@ function isStyleAttributeCall(context: Rule.RuleContext, call: AstNode): boolean
   return foldString(context, name)?.toLowerCase() === StyleName.Style;
 }
 
-/** `insertRule` and `replaceSync` put CSS into a stylesheet from a script. */
+/** `insertRule` and `replaceSync` put CSS into a stylesheet from a script, and Angular has to trust a style first. */
 function isStylesheetCall(call: AstNode): boolean {
   const method = getMemberName(call.callee);
   return isEnumValue(StylesheetMethod, method);
@@ -206,6 +225,27 @@ function isJQueryWrite(context: Rule.RuleContext, call: AstNode): boolean {
   return method === StyleSetter.Css && (second !== undefined || isStructure(context, first));
 }
 
+/**
+ * `renderer.setStyle(el, 'color', x)`, `removeStyle(el, 'color')` and `setProperty(el, 'style', x)`.
+ * Maps have a `setStyle` too, which takes no name.
+ */
+function isRendererWrite(context: Rule.RuleContext, call: AstNode): boolean {
+  const [, name, value] = call.arguments ?? [];
+  const method = resolveMemberName(context, call.callee);
+  const written = foldString(context, name);
+  if (method === StyleWriteMethod.SetProperty) return written === StyleName.Style && value !== undefined;
+  const isSet = method === StyleWriteMethod.SetStyle && value !== undefined;
+  return written !== undefined && (isSet || method === StyleWriteMethod.RemoveStyle);
+}
+
+/** `sanitizer.sanitize(SecurityContext.STYLE, x)`, which gives back a style. */
+function isStyleSanitizing(call: AstNode): boolean {
+  const [purpose] = call.arguments ?? [];
+  return (
+    getMemberName(call.callee) === StyleName.Sanitize && getMemberName(purpose) === StyleName.StyleContext
+  );
+}
+
 function isStyleElementCreation(context: Rule.RuleContext, call: AstNode): boolean {
   const method = getMemberName(call.callee);
   if (method !== StyleName.CreateElement) return false;
@@ -217,7 +257,8 @@ function isStyleElementCreation(context: Rule.RuleContext, call: AstNode): boole
 export function isStyleCall(context: Rule.RuleContext, call: AstNode): boolean {
   if (isStyleAttributeCall(context, call) || isStyleElementCreation(context, call)) return true;
   if (isAnimationCall(context, call) || isJQueryWrite(context, call)) return true;
-  return isStylesheetCall(call) || isStyleMapCall(call);
+  if (isStyleSanitizing(call)) return true;
+  return isStylesheetCall(call) || isStyleMapCall(call) || isRendererWrite(context, call);
 }
 
 /** Whether an object of props carries a `style` that does more than set custom properties. */

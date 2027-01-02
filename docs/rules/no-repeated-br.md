@@ -26,6 +26,8 @@ When the content requires them, such as a poem or an address, disable the rule o
 <br />
 ```
 
+In an Angular template, write it as `<!-- eslint-disable-next-line token-guard/no-repeated-br -- postal address -->`.
+
 ESLint ignores this comment when it runs with `--no-inline-config`. A project that uses that flag has to turn the rule off in the config for the files that need it:
 
 ```js

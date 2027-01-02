@@ -1,5 +1,6 @@
 import { NAMED_COLORS } from '../constants/named-values.js';
 import {
+  CODE_SYNTAX,
   CSS_KEYWORD,
   CSS_SYNTAX,
   FILE_PATH,
@@ -19,6 +20,17 @@ function isStyleWord(word: string): boolean {
 function isSentence(text: string): boolean {
   const [, first] = SENTENCE_START.exec(text) ?? [];
   return first !== undefined && !isStyleWord(first) && !CSS_SYNTAX.test(text);
+}
+
+/** How many words that CSS does not know make a sentence, which a capital letter already announces. */
+const SENTENCE_WORDS = 4;
+
+/** `Please verify it is a hex color (ex. #ffffff)`: text for people that talks about a value. */
+export function isExplanation(text: string): boolean {
+  if (CODE_SYNTAX.test(text)) return false;
+  const words = text.match(/(?<![\w#./-])[a-zà-ÿ]{2,}(?![\w(/-])/gi) ?? [];
+  const needed = /^[^a-zà-ÿ]*[A-ZÀ-Þ]/.test(text) ? SENTENCE_WORDS - 1 : SENTENCE_WORDS;
+  return words.filter((word) => !isStyleWord(word)).length >= needed;
 }
 
 /** Text whose measurements describe something other than the layout. */

@@ -20,6 +20,7 @@ export interface AstNode {
   right?: AstNode;
   argument?: AstNode;
   operator?: string;
+  test?: AstNode;
   consequent?: AstNode;
   alternate?: AstNode;
   expression?: AstNode;
@@ -30,9 +31,12 @@ export interface AstNode {
   id?: AstNode;
   children?: AstNode[];
   range?: [number, number];
+  loc?: unknown;
   openingElement?: AstNode;
   init?: AstNode;
   tag?: AstNode;
+  quasi?: AstNode;
+  declarations?: AstNode[];
   body?: AstNode | AstNode[];
   initializer?: AstNode;
   attributes?: AstNode[];
@@ -42,4 +46,11 @@ export interface AstNode {
   generator?: boolean;
   typeAnnotation?: AstNode;
   typeName?: AstNode;
+  decorators?: AstNode[];
+  /** What a name read in an Angular template stands for, when `@let` or a loop over literals says it. */
+  constant?: AstNode;
+  /** The names a node of an Angular template gives to what is inside it; undefined when only known at run time. */
+  names?: Map<string, AstNode | undefined>;
+  /** Set on the attributes of an Angular template that only a directive or component can read. */
+  isDirectiveInput?: boolean;
 }
