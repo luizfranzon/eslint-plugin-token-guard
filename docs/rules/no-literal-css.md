@@ -20,6 +20,8 @@ import tokenGuard from 'eslint-plugin-token-guard';
 export default [...tokenGuard.configs.recommended, ...tokenGuard.configs.css, ...tokenGuard.configs.scss];
 ```
 
+Full setup, step by step: [CSS](../stacks/css.md), [SCSS](../stacks/scss.md) and [Astro](../stacks/astro.md).
+
 The presets bring their own small parser, so no other package is needed, and `/* eslint-disable */` comments work, as does `// eslint-disable-next-line` in SCSS. With [`@eslint/css`](https://github.com/eslint/css), turn the rule on in your own `language: 'css/css'` block instead of using the preset.
 
 ## What it checks
